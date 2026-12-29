@@ -1,0 +1,19 @@
+{{! Terminal-style reply: echoed command, result lines (or a heading with entries that carry action links), footer.
+    Data: title, command, host_email, lines[{text, pre}] or heading + entries[{text, links[{label, cmd}]}] }}
+{{#wrap terminal title=title command=command}}
+{{#if entries}}
+{{> terminal_line text=heading mb="8"}}
+{{#each entries}}
+{{> terminal_line text=text mb="4" pre="1"}}
+          <div style="margin:0 0 20px 24px;">{{#each links}}{{> terminal_chip}}{{/each}}</div>
+{{/each}}
+{{else}}
+{{#each lines}}
+{{#if @last}}
+{{> terminal_line text=text pre=pre mb="24"}}
+{{else}}
+{{> terminal_line text=text pre=pre mb="0"}}
+{{/if}}
+{{/each}}
+{{/if}}
+{{/wrap}}

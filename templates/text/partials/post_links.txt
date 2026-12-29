@@ -1,0 +1,5 @@
+Like ❤️: mailto:{{ host_email }}?subject=Fm%20Like%20❤️:{{ like_ref }}&body=❤️
+Comment 💬: mailto:{{ host_email }}?subject=Fm%20Comment%20💬:{{ comment_ref }}
+{{#if unfollow_ref}}
+Unfollow post: mailto:{{ host_email }}?subject=Fm&body=%24%20unfollow%20--post%20{{ unfollow_ref | enc }}
+{{/if}}

@@ -1,0 +1,9 @@
+        <tr><td style="padding:0 20px 20px 70px;">
+          <a href="mailto:{{ host_email }}?subject=Fm%20Like%20%E2%9D%A4%EF%B8%8F:{{ like_ref }}&amp;body=%E2%9D%A4%EF%B8%8F" style="color:{{ brand_color }};{{{ sans }}}font-size:13px;text-decoration:none;">Like ❤️</a>
+          <span style="color:#d1d5db;{{{ sans }}}font-size:13px;">&nbsp;&middot;&nbsp;</span>
+          <a href="mailto:{{ host_email }}?subject=Fm%20Comment%20%F0%9F%92%AC:{{ comment_ref }}" style="color:{{ brand_color }};{{{ sans }}}font-size:13px;text-decoration:none;">Comment 💬</a>
+{{#if unfollow_ref}}
+          <span style="color:#d1d5db;{{{ sans }}}font-size:13px;">&nbsp;&middot;&nbsp;</span>
+          <a href="mailto:{{ host_email }}?subject=Fm&amp;body=%24%20unfollow%20--post%20{{ unfollow_ref | enc }}" style="color:{{ brand_color }};{{{ sans }}}font-size:13px;text-decoration:none;">Unfollow post</a>
+{{/if}}
+        </td></tr>

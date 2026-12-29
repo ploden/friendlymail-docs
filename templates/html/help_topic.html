@@ -1,0 +1,8 @@
+{{! Help for one command. Data: title, request, host_email, topic, usage, description, permission, buttons[{label, cmd}] }}
+{{#wrap terminal title=title command=request}}
+          <p style="color:#c9d1d9;{{{ mono }}}font-size:13px;font-weight:bold;line-height:1.7;margin:0 0 4px 0;">{{ topic }}: {{ usage }}</p>
+{{> terminal_line text=description mb="4" indent="1"}}
+{{> terminal_line text=permission mb="20" indent="1"}}
+{{> terminal_line text="Try it:" mb="12"}}
+{{> terminal_buttons}}
+{{/wrap}}

@@ -1,0 +1,6 @@
+{{! New like notification. Data: title, header, thread[{name, text, initial, color, avatar_src?}] (the liked post, then the like) }}
+{{#wrap card title=title}}
+{{> card_header text=header}}
+{{> card_quotes}}
+{{> card_gap}}
+{{/wrap}}

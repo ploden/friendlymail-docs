@@ -1,0 +1,6 @@
+{{! Host notification: someone asked to follow. Data: title, host_email, name, email, actions[{label, cmd}] }}
+{{#wrap card title=title}}
+        <tr><td style="padding:20px 20px 12px 20px;"><p style="margin:0;color:#1a1a1a;{{{ sans }}}font-size:20px;line-height:1.6;"><span style="font-weight:600;">{{ name }}</span> &lt;{{ email }}&gt; has asked to follow you.</p></td></tr>
+{{> card_actions}}
+{{> card_gap}}
+{{/wrap}}

@@ -1,0 +1,7 @@
+{{! Host notification: someone asked to follow. Same data as html/follower_request.html: name, email, host_email, actions[{label, cmd}] }}
+{{ name }} <{{ email }}> has asked to follow you.
+
+{{#each actions}}
+{{> command_link}}
+{{/each}}
+{{> footer}}

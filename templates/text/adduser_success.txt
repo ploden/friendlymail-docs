@@ -1,0 +1,9 @@
+{{! adduser confirmation. Same data as html/adduser_success.html: name, email, host_email, create_post_query }}
+$ adduser
+Adding friendlymail user with name `{{ name }}' and email `{{ email }}' ...
+Done.
+
+To create your first post, reply to this message, or open the link below.
+
+Create post: mailto:{{ host_email }}?subject=Fm&body={{ create_post_query }}
+{{> footer}}

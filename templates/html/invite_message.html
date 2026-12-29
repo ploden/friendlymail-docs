@@ -1,0 +1,23 @@
+{{! Invitation to follow the host. Data: title, host_name, host_email, email_display?, initial, avatar_src?,
+    optional latest post: has_post, post_body?, post_photo_src?, post_date? }}
+{{#wrap card title=title}}
+        <tr><td style="padding:20px 20px 16px 20px;border-bottom:1px solid #f3f4f6;">
+          <p style="margin:0;color:#1a1a1a;{{{ sans }}}font-size:15px;font-weight:600;line-height:1.4;">{{ host_name }} has invited you to follow them on friendlymail.</p>
+          <p style="margin:6px 0 0 0;color:#6b7280;{{{ sans }}}font-size:13px;line-height:1.4;">Follow to receive their posts and photos:</p>
+          <p style="margin:10px 0 0 0;"><a href="mailto:{{ host_email }}?subject=Fm&amp;body=%24%20follow" style="color:{{ brand_color }};{{{ sans }}}font-size:13px;font-weight:600;text-decoration:none;">Follow {{ host_name }}</a></p>
+        </td></tr>
+{{#if has_post}}
+{{> card_author top="16" bottom="10" name=host_name email=host_email}}
+{{else}}
+{{> card_author top="16" bottom="20" name=host_name email=host_email}}
+{{/if}}
+{{#if post_body}}
+{{> card_text text=post_body size="20"}}
+{{/if}}
+{{#if post_photo_src}}
+{{> card_photo src=post_photo_src}}
+{{/if}}
+{{#if post_date}}
+{{> card_date date=post_date}}
+{{/if}}
+{{/wrap}}

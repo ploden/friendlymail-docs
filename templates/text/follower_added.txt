@@ -1,0 +1,7 @@
+{{! Message to an address the host added as a follower. Same data as html/follower_added.html: host_name, host_email, email }}
+{{ host_name }} has added you as a follower on friendlymail. You will now receive their posts and photos at {{ email }}. No action is needed.
+
+To stop following, send a message with the subject Fm and the body $ unfollow to {{ host_email }}:
+
+{{> command_link prefix="Unfollow " label=host_name cmd="unfollow"}}
+{{> footer}}

@@ -1,0 +1,1 @@
+{{ indent }}{{ prefix }}{{ label }}: mailto:{{ host_email }}?subject=Fm&body=%24%20{{ cmd | enc }}

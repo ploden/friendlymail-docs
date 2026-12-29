@@ -1,0 +1,5 @@
+{{! Follower notification: the host accepted the follow request. Data: title, name, host_email }}
+{{#wrap card title=title}}
+        <tr><td style="padding:20px 20px 24px 20px;"><p style="margin:0;color:#1a1a1a;{{{ sans }}}font-size:20px;line-height:1.6;"><span style="font-weight:600;">{{ name }}</span> accepted your follow request. You are now following {{ host_email }}.</p></td></tr>
+{{> card_gap}}
+{{/wrap}}

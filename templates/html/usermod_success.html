@@ -1,0 +1,7 @@
+{{! usermod --profile-pic confirmation. Data: title, result, profile_pic_src }}
+{{#wrap terminal title=title command="$ usermod --profile-pic"}}
+{{> terminal_line text=result mb="24"}}
+{{#if profile_pic_src}}
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:28px;"><tr><td><img src="{{ profile_pic_src }}" alt="Profile pic" width="128" height="128" style="display:block;width:128px;height:128px;border-radius:50%;object-fit:cover;border:2px solid #30363d;"></td></tr></table>
+{{/if}}
+{{/wrap}}

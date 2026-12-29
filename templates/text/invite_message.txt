@@ -1,0 +1,16 @@
+{{! Invitation to follow the host. Same data as html/invite_message.html: host_name, host_email, optional latest post: has_post, post_body?, post_photo_src?, post_date? }}
+{{ host_name }} has invited you to follow them on friendlymail. Follow to receive their posts and photos:
+
+{{> command_link prefix="Follow " label=host_name cmd="follow"}}
+{{#if has_post}}
+
+{{ host_name }} ({{ host_email }})
+{{#if post_body}}
+{{ post_body }}
+{{/if}}
+{{#if post_photo_src}}
+{{> photo_attached}}
+{{/if}}
+{{ post_date }}
+{{/if}}
+{{> footer}}

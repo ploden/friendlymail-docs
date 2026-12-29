@@ -1,0 +1,10 @@
+{{! Help for one command. Same data as html/help_topic.html: request, topic, usage, description, permission, host_email, buttons[{cmd}] }}
+{{ request }}
+{{ topic }}: {{ usage }}
+    {{ description }}
+    {{ permission }}
+
+{{#each buttons}}
+{{> command_link label="Try it"}}
+{{/each}}
+{{> footer}}

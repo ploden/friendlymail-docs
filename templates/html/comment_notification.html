@@ -1,0 +1,10 @@
+{{! New comment notification, for the host or for a follower of the post (unfollow_ref set).
+    Data: title, host_email, header, comment, date, like_ref, comment_ref, unfollow_ref?, thread[{name, text, initial, color, avatar_src?}] }}
+{{#wrap card title=title}}
+{{> card_header text=header}}
+{{> card_text text=comment size="16" quoted="1"}}
+{{> card_date}}
+{{> card_links}}
+{{> card_thread}}
+{{> card_gap}}
+{{/wrap}}

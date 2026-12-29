@@ -1,0 +1,5 @@
+{{! New like notification. Same data as html/like_notification.html: header, thread[{name, text}] (the liked post, then the like) }}
+{{ header }}
+
+{{> thread}}
+{{> footer}}

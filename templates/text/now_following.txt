@@ -1,0 +1,3 @@
+{{! Follower notification: the host accepted the follow request. Same data as html/now_following.html: name, host_email }}
+{{ name }} accepted your follow request. You are now following {{ host_email }}.
+{{> footer}}

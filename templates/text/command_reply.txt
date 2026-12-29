@@ -1,0 +1,19 @@
+{{! Reply to a command: echoed command, result lines (or a heading with entries that carry action links), footer.
+    Same data as html/command_reply.html: command, host_email, lines[{text}] or heading + entries[{text, links[{label, cmd}]}] }}
+{{#if command}}
+{{ command }}
+{{/if}}
+{{#if entries}}
+{{ heading }}
+{{#each entries}}
+{{ text }}
+{{#each links}}
+{{> command_link indent="   "}}
+{{/each}}
+{{/each}}
+{{else}}
+{{#each lines}}
+{{ text }}
+{{/each}}
+{{/if}}
+{{> footer}}

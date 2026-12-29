@@ -1,0 +1,3 @@
+{{! Host notification: someone now follows the host. Same data as html/new_follower.html: name }}
+{{ name }} is now following you.
+{{> footer}}

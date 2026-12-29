@@ -1,0 +1,7 @@
+{{#each thread}}
+{{ name }}:
+"{{ text }}"
+{{#unless @last}}
+
+{{/unless}}
+{{/each}}

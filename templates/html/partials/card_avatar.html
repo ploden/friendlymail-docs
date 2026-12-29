@@ -1,0 +1,5 @@
+{{#if avatar_src}}
+<img src="{{ avatar_src }}" alt="Profile pic" style="display:block;width:{{ size }}px;height:{{ size }}px;border-radius:50%;object-fit:cover;">
+{{else}}
+<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="width:{{ size }}px;height:{{ size }}px;border-radius:50%;background-color:{{ color }};text-align:center;vertical-align:middle;"><span style="display:block;color:#ffffff;{{{ sans }}}font-size:{{ font_size }}px;font-weight:600;line-height:{{ size }}px;">{{ initial }}</span></td></tr></table>
+{{/if}}

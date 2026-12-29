@@ -1,0 +1,4 @@
+{{! usermod --profile-pic confirmation. Same data as html/usermod_success.html: result }}
+$ usermod --profile-pic
+{{ result }}
+{{> footer}}

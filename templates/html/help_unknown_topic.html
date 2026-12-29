@@ -1,0 +1,5 @@
+{{! Help for an unknown topic. Data: title, request (echoed command), text }}
+{{#wrap terminal title=title command=request}}
+{{> terminal_line text=text mb="4"}}
+          <p style="color:#c9d1d9;{{{ mono }}}font-size:13px;font-weight:bold;line-height:1.7;margin:0 0 20px 0;">Type <span style="color:#39d353;">$ help</span> to see the list of commands.</p>
+{{/wrap}}

@@ -1,0 +1,12 @@
+{{! New post notification. Same data as html/post_notification.html: header, body?, photo_src?, host_email, like_ref, comment_ref }}
+{{ header }}
+
+{{#if body}}
+"{{ body }}"
+{{/if}}
+{{#if photo_src}}
+{{> photo_attached}}
+{{/if}}
+
+{{> post_links}}
+{{> footer}}

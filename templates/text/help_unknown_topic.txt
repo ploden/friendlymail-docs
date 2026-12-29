@@ -1,0 +1,5 @@
+{{! Help for an unknown topic. Same data as html/help_unknown_topic.html: request, text }}
+{{ request }}
+{{ text }}
+Type `$ help' to see the list of commands.
+{{> footer}}

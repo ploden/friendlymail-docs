@@ -1,0 +1,14 @@
+{{! New post notification. Data: title, host_email, header, name, email, email_display?, initial, avatar_src?, body?, photo_src?, date, like_ref, comment_ref }}
+{{#wrap card title=title}}
+{{> card_header text=header}}
+{{> card_author top="0" bottom="10"}}
+{{#if body}}
+{{> card_text text=body size="20"}}
+{{/if}}
+{{#if photo_src}}
+{{> card_photo src=photo_src}}
+{{/if}}
+{{> card_date}}
+{{> card_links}}
+{{> card_gap}}
+{{/wrap}}
