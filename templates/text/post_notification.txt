@@ -1,4 +1,7 @@
-{{! New post notification. Same data as html/post_notification.html: header, body?, photo_src?, host_email, like_ref, comment_ref }}
+{{! New post notification. Same data as html/post_notification.html: accepts_reply?, header, body?, photo_src?, host_email, like_ref, comment_ref }}
+{{#if accepts_reply}}
+{{> reply_marker}}
+{{/if}}
 {{ header }}
 
 {{#if body}}

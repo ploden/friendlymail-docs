@@ -7,6 +7,7 @@ Covers the README section "Welcome Message".
 - The welcome message briefly explains what friendlymail is, and informs the user that they can use the help command for more information.
 - A welcome message should be sent once and only once to the host. friendlymail knows it was sent only from the copy in the mailbox, so deleting that copy causes it to be sent again (see [Storage](message-basics.md#storage-the-mailbox-is-the-only-storage)).
 - It warns the host that deleting friendlymail email can change the network, in this sentence: "Keep your friendlymail email: deleting it, or moving it to Trash or Spam, can change your network, for example by removing a follower or undoing a block." (see [Storage](message-basics.md#storage-the-mailbox-is-the-only-storage)).
+- Replying to it with a command, as it invites, works: see [Replies](message-basics.md#replies).
 - Like all friendlymail messages it must have an HTML part (see [message-basics.md](message-basics.md)).
 
 Here is an example Welcome Message:

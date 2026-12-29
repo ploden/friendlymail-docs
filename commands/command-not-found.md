@@ -2,7 +2,7 @@
 
 Part of the [command messages](README.md) requirements. See [general requirements for all commands](README.md) for the rules that apply to every command reply (the `$` prefix, case-sensitivity, permission precedence, reply addressing, footer and X-friendlymail header).
 
-If a command message cannot be matched to a supported command (for example, the host sends a message with body "hello, world" before a user account exists, or the host sends an unrecognized "$" command such as `$ frobnicate`), friendlymail replies with a command not found message. Unrecognized commands and free text from non-host senders are ignored (no reply), to avoid reply abuse. Free text from the host once an account exists is a create post message, not a command (see [create-messages.md](../create-messages.md)). The reply has the X-friendlymail messageType "command_not_found". Example (the reply is addressed to the sender):
+If a command message cannot be matched to a supported command (for example, the host sends a message with body "hello, world" before a user account exists, or the host sends an unrecognized "$" command such as `$ frobnicate`), friendlymail replies with a command not found message. Unrecognized commands and free text from non-host senders are ignored (no reply), to avoid reply abuse. The one exception: a follower's [reply](../message-basics.md#what-a-reply-does) to a post or comment notification that begins with "$" and matches no command gets this reply, so that they know it was not published. Free text from the host once an account exists is a create post message, not a command (see [create-messages.md](../create-messages.md)). The reply has the X-friendlymail messageType "command_not_found". Example (the reply is addressed to the sender):
 <!-- example:text command-not-found -->
 ```
 From: friendlymail <phil@test.com>
@@ -55,6 +55,13 @@ Feature: Command not found
     When "kath@test.com" sends a message with subject "Fm" and body "hello" to "phil@test.com"
     And "kath@test.com" sends a message with subject "Fm" and body "$ frobnicate" to "phil@test.com"
     Then friendlymail sends no reply
+
+  Scenario: A follower's unknown "$" reply to a notification is answered
+    Given a friendlymail user exists for "phil@test.com"
+    And "kath@test.com" is a follower who received a new post notification
+    When "kath@test.com" replies "$5 for lunch" to it
+    Then the reply to "kath@test.com" contains "friendlymail: command not found: $5 for lunch"
+    And nothing is stored
 
   Scenario: Echoed text is HTML-escaped
     When "phil@test.com" sends a message with subject "Fm" and body "<script>alert(1)</script> & co" to "phil@test.com"

@@ -7,13 +7,13 @@ The create messages themselves are written by the user, so they have no HTML par
 ## Requirements
 The create message is sent by the user to create new content on friendlymail. After a create message is received, friendlymail will send messages containing the new content to the user's followers. (Notification content: [notification-messages.md](notification-messages.md).) The host also receives its own copy of each new post notification.
 
-Posting requires a friendlymail user account (see Definitions in [message-basics.md](message-basics.md)). Only the host can create posts. A like or comment is created by a follower or by the host.
+Posting requires a friendlymail user account (see Definitions in [message-basics.md](message-basics.md)). Only the host can create posts. A like or comment is created by a follower or by the host. A comment can also be made by [replying](message-basics.md#replies) to a post or comment notification.
 
 Rules:
 - Signatures and quoted text are removed from post, comment and like bodies before anything else reads them; see [Incoming message bodies](message-basics.md#incoming-message-bodies).
 - A create post message is a message with subject "Fm", "fm" or "📻", sent by the host, whose body does not begin with "$".
 - If the host has no friendlymail user account, the message is not a post and the host receives a command not found reply (see [commands/README.md](commands/README.md)).
-- Free text from a non-host sender, and messages with any other subject, are ignored (no reply, no post).
+- Free text from a non-host sender, and messages with any other subject, are ignored (no reply, no post), except that a [reply](message-basics.md#replies) can be a comment or a command. A reply never creates a post.
 - Posts are identified by a reference id (refId) of the form `<2-digit year><hex counter>` (for example "261" for the first item in 2026, "26C8" for the 200th). The counter is 1-based and is shared by posts and comments, in the [order the mail server received them](message-basics.md#message-order). The refId appears in the Like and Comment links of notifications.
 - refIds are not permanent. They are counted from the posts and comments in the mailbox at the time it is read, so deleting a post or comment renumbers every later one (see [Renumbering after a deletion](#renumbering-after-a-deletion)).
 

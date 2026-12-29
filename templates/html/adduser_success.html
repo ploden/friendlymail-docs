@@ -2,6 +2,6 @@
 {{#wrap terminal title=title command="$ adduser"}}
           <p style="color:#c9d1d9;{{{ mono }}}font-size:13px;font-weight:bold;line-height:1.7;margin:0 0 4px 0;">Adding friendlymail user with name &lsquo;<span style="color:#39d353;">{{ name }}</span>&rsquo; and email &lsquo;<span style="color:#39d353;">{{ email }}</span>&rsquo; ...</p>
 {{> terminal_line text="Done." mb="20"}}
-{{> terminal_line text="To create your first post, reply to this message, or open the link below." mb="16"}}
+{{> terminal_line text="To create your first post, open the Create post link below." mb="16"}}
           <div style="margin-bottom:32px;">{{> terminal_button label="Create post" body_query=create_post_query}}</div>
 {{/wrap}}

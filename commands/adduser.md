@@ -26,7 +26,7 @@ $ adduser
 Adding friendlymail user with name `Phil L' and email `phil@test.com' ...
 Done.
 
-To create your first post, reply to this message, or open the link below.
+To create your first post, open the Create post link below.
 
 Create post: mailto:phil@test.com?subject=Fm&body=Hello%2C+world
 
@@ -122,7 +122,7 @@ Feature: adduser command
     And the reply body contains "$ adduser"
     And the reply body contains "Adding friendlymail user with name `Phil L' and email `phil@test.com' ..."
     And the reply body contains "Done."
-    And the reply body contains "To create your first post, reply to this message, or open the link below."
+    And the reply body contains "To create your first post, open the Create post link below."
     And the reply body contains "Create post: mailto:phil@test.com?subject=Fm&body=Hello%2C+world"
     And the reply has an HTML part
 

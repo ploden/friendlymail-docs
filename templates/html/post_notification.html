@@ -1,5 +1,8 @@
-{{! New post notification. Data: title, host_email, header, name, email, email_display?, initial, avatar_src?, body?, photo_src?, date, like_ref, comment_ref }}
+{{! New post notification. Data: title, host_email, accepts_reply?, header, name, email, email_display?, initial, avatar_src?, body?, photo_src?, date, like_ref, comment_ref }}
 {{#wrap card title=title}}
+{{#if accepts_reply}}
+{{> card_reply_marker}}
+{{/if}}
 {{> card_header text=header}}
 {{> card_author top="0" bottom="10"}}
 {{#if body}}

@@ -34,6 +34,16 @@ const xfm = (messageType, extra) => `X-friendlymail: ${JSON.stringify(Object.ass
 const reply = (to, messageType, subject = 'Fm') => [`From: friendlymail <${HOST}>`, `Subject: ${subject}`, `To: ${to}`].concat(messageType ? [xfm(messageType)] : []);
 /** Headers of a message sent on behalf of a person ("<name> (via friendlymail)"); `x` is the raw X-friendlymail value. */
 const via = (name, subject, to, x) => [`From: ${name} (via friendlymail) <${HOST}>`, `Subject: ${subject}`, `To: ${to}`, `X-friendlymail: ${x}`];
+/** Reply token of the example post, create message <post-261@test.com> (derivation: message-basics.md, "Tagged reply addresses"). */
+const POST_TOKEN = require('crypto').createHash('sha256').update('fm-reply-v1:post-261@test.com').digest();
+const base32 = bytes => BigInt('0x' + bytes.toString('hex')).toString(32).padStart(16, '0')
+  .replace(/./g, c => 'abcdefghijklmnopqrstuvwxyz234567'[parseInt(c, 32)]);
+/** Like `via`, for a notification about that post: adds the tagged Reply-To address. */
+const replyable = (name, subject, to, x) => {
+  const token = base32(POST_TOKEN.subarray(0, 10));
+  const [from, ...rest] = via(name, subject, to, x);
+  return [from, `Reply-To: friendlymail <phil+fm-${token}@test.com>`, ...rest];
+};
 
 /** Message headers of each example, by name. */
 const HEADERS = {
@@ -98,12 +108,12 @@ const HEADERS = {
   'usermod-no-account': reply(PHIL, 'usermod_response'),
   'invite-message': via(HOST_NAME, `${HOST_NAME} wants you to follow them on friendlymail`, '<kath@test.com>', '{"messageType":"invite"}'),
   'invite-addfollower-follower-message': via(HOST_NAME, `${HOST_NAME} has added you as a follower on friendlymail`, '<kath@test.com>', '{"messageType":"invite"}'),
-  'post-notification': via(HOST_NAME, 'New post: "hello, world"', KATH, '{"messageType":"new_post_notification","postData":{"refId":"261","author":"phil@test.com","content":"hello, world","type":"text", ...}}'),
+  'post-notification': replyable(HOST_NAME, 'New post: "hello, world"', KATH, '{"messageType":"new_post_notification","postData":{"refId":"261","author":"phil@test.com","content":"hello, world","type":"text", ...},"replyPost":"<post-261@test.com>"}'),
   'post-photo-notification': via(HOST_NAME, 'New post from Phil L', KATH, '{"messageType":"new_post_notification","postData":{"refId":"261","type":"image", ...}}'),
   'invite-message-no-posts': via(HOST_NAME, `${HOST_NAME} wants you to follow them on friendlymail`, '<kath@test.com>', '{"messageType":"invite"}'),
   'like-notification': via('Kath L', 'Kath L liked your post...', PHIL, '{"messageType":"new_like_notification"}'),
-  'comment-notification': via('Kath L', 'New comment: "hello, universe!"', PHIL, '{"messageType":"new_comment_notification","postData":{"refId":"262","type":"text", ...}}'),
-  'followed-comment-notification': via('Kath L', 'New comment: "hello, universe!"', DAVE, '{"messageType":"followed_post_comment_notification","postData":{"refId":"263","type":"text", ...}}'),
+  'comment-notification': replyable('Kath L', 'New comment: "hello, universe!"', PHIL, '{"messageType":"new_comment_notification","postData":{"refId":"262","type":"text", ...},"replyPost":"<post-261@test.com>"}'),
+  'followed-comment-notification': replyable('Kath L', 'New comment: "hello, universe!"', DAVE, '{"messageType":"followed_post_comment_notification","postData":{"refId":"263","type":"text", ...},"replyPost":"<post-261@test.com>"}'),
   'new-follower-notification': reply(PHIL, 'new_follower_notification', 'friendlymail: Kath L is now following you'),
   'new-follower-request-notification': reply(PHIL, 'new_follower_request_notification', 'friendlymail: Kath L wants to follow you'),
   'now-following-notification': reply(KATH, 'now_following_notification', 'friendlymail: Phil L accepted your follow request'),
@@ -219,7 +229,7 @@ add(FI, 'invite-addfollower-follower-message', 'follower_added', { title: `${HOS
 const CM = 'html/create-messages';
 const person = { host: { name: HOST_NAME, initial: 'P', color: '#1DA1F2' }, kath: { name: 'Kath L', initial: 'K', color: BLUE }, dave: { name: 'Dave K', initial: 'D', color: GREEN } };
 const said = (p, text) => Object.assign({ text, avatar_src: '' }, p);
-const postBase = { host_name: HOST_NAME, name: HOST_NAME, email: HOST, initial: 'P', header: `${HOST_NAME} --> posted:`, date: WHEN, like_ref: '261', comment_ref: '261' };
+const postBase = { accepts_reply: true, host_name: HOST_NAME, name: HOST_NAME, email: HOST, initial: 'P', header: `${HOST_NAME} --> posted:`, date: WHEN, like_ref: '261', comment_ref: '261' };
 add(CM, 'post-notification', 'post_notification', Object.assign({ title: 'New post: "hello, world"', body: 'hello, world' }, postBase));
 add(CM, 'post-photo-notification', 'post_notification', Object.assign({ title: 'New post from Phil L', photo_src: PHOTO }, postBase));
 add(CM, 'like-notification', 'like_notification', {
@@ -227,12 +237,12 @@ add(CM, 'like-notification', 'like_notification', {
   thread: [said(person.host, 'hello, world'), said(person.kath, '❤️')],
 });
 add(CM, 'comment-notification', 'comment_notification', {
-  title: 'New comment: "hello, universe!"', header: 'Kath L --> commented on your post:', comment: 'hello, universe!', date: WHEN,
+  accepts_reply: true, title: 'New comment: "hello, universe!"', header: 'Kath L --> commented on your post:', comment: 'hello, universe!', date: WHEN,
   like_ref: '262', comment_ref: '261',
   thread: [said(person.host, 'hello, world'), said(person.kath, 'hello, universe!')],
 });
 add(CM, 'followed-comment-notification', 'comment_notification', {
-  title: 'New comment: "hello, universe!"', header: "Kath L --> commented on Phil L's post:", comment: 'hello, universe!', date: WHEN,
+  accepts_reply: true, title: 'New comment: "hello, universe!"', header: "Kath L --> commented on Phil L's post:", comment: 'hello, universe!', date: WHEN,
   like_ref: '263', comment_ref: '261', unfollow_ref: '261',
   thread: [said(person.host, 'hello, world'), said(person.dave, 'nice!'), said(person.kath, 'hello, universe!')],
 });

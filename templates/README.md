@@ -1,6 +1,6 @@
 # Message templates
 
-One set of templates for every message part, used by both the application (`src/MessageProcessor.impl.ts` via `src/utils/templates.ts`) and the docs tooling (`tools/render-examples.js`). Each message has an HTML template (`html/<name>.html`) and a plain-text template (`text/<name>.txt`) of the same name, rendered from the same data. The examples in the requirements docs (the HTML files in `html/` and `commands/html/` and the plain-text blocks in the markdown files) are therefore the output of the real templates.
+One set of templates for every message part, used by both the application (`src/MessageProcessor.impl.ts` via `src/utils/templates.ts`, currently on the friendlymail-js `update_reqs` branch only) and the docs tooling (`tools/render-examples.js`). Each message has an HTML template (`html/<name>.html`) and a plain-text template (`text/<name>.txt`) of the same name, rendered from the same data. The examples in the requirements docs (the HTML files in `html/` and `commands/html/` and the plain-text blocks in the markdown files) are therefore the output of the real templates.
 
 ## Layout
 
@@ -9,7 +9,7 @@ One set of templates for every message part, used by both the application (`src/
 - `html/layouts/`: `terminal.html` (dark terminal window, command replies) and `card.html` (light card, invitations and notifications).
 - `html/partials/`: terminal lines and buttons, card rows (header, author, text, photo, date, links, comment thread, actions).
 - `html/*.html`: one HTML template per message type.
-- `text/*.txt`: one plain-text template per message type (same names and data as `html/`). `text/partials/`: `footer` (blank line and signature), `command_link` (`<label>: mailto:<host>?subject=Fm&body=$ <command>`, with optional `indent` and `prefix`), `post_links` (Like, Comment and, for followers of a post, Unfollow post), `thread` (the quoted post and comments), `photo_attached` (the line `[Photo attached]`).
+- `text/*.txt`: one plain-text template per message type (same names and data as `html/`). `text/partials/`: `footer` (blank line and signature), `command_link` (`<label>: mailto:<host>?subject=Fm&body=$ <command>`, with optional `indent` and `prefix`), `post_links` (Like, Comment and, for followers of a post, Unfollow post), `thread` (the quoted post and comments), `photo_attached` (the line `[Photo attached]`), `reply_marker` (the "Reply above this line" marker and notice, including the "$" exception, shown when `accepts_reply` is set; the `Reply-To` and `Auto-Submitted` headers are not part of the templates).
 - `unused/`: older templates no longer referenced.
 
 ## Templates and who uses them
@@ -34,4 +34,4 @@ Both parts of a message are used by the application unless the row says "docs on
 
 Plain-text examples in the requirements docs are generated: see `tools/README.md`.
 
-Templates are resolved relative to this folder, so the application must run from a checkout (or a deployment) that includes this repository (friendlymail-js includes it as a git submodule at `docs/`).
+Templates are resolved relative to this folder, so the application must run from a checkout (or a deployment) that includes this repository (the friendlymail-js `update_reqs` branch includes it as a git submodule at `docs/`).

@@ -7,6 +7,8 @@ The HTML part of each example is stored under [html/notification-messages/](html
 ## Requirements
 Notification messages are sent by friendlymail to the host user and to the followers of the host user. New post notifications go to the host and every follower; like, new follower and new follower request notifications go to the host only; comment notifications go to the host (for a follower's comment) and to the followers of the post that was commented on (see the [visibility model](message-basics.md#visibility-model-who-sees-what)); the now following notification goes to the approved requester. Note that the followers do not necessarily have friendlymail user accounts. All notifications must have an HTML part (see [message-basics.md](message-basics.md)).
 
+The new post, new comment and followed post comment notifications accept replies: they start with the "Reply above this line" marker and notice, and a reply to one is a comment on the post, unless it starts with "$", which runs a command (see [Replies](message-basics.md#replies)).
+
 ### New Post Notification
 The new post notification message is sent by friendlymail to the followers of the host user and to the host user (the host's copy is addressed to the host). When a user creates a new post, the user's followers are notified via the new post notification message. Example of a create post message:
 ```
@@ -23,9 +25,13 @@ Example of a new post notification message which is sent to the followers of phi
 <!-- example:text post-notification -->
 ```
 From: Phil L (via friendlymail) <phil@test.com>
+Reply-To: friendlymail <phil+fm-5zsjvbqluldgg5vp@test.com>
 Subject: New post: "hello, world"
 To: Kath L <kath@test.com>
-X-friendlymail: {"messageType":"new_post_notification","postData":{"refId":"261","author":"phil@test.com","content":"hello, world","type":"text", ...}}
+X-friendlymail: {"messageType":"new_post_notification","postData":{"refId":"261","author":"phil@test.com","content":"hello, world","type":"text", ...},"replyPost":"<post-261@test.com>"}
+
+## Reply above this line ##
+If you reply, your reply is posted as a comment that this post's followers can see, unless it starts with "$", which runs a command.
 
 Phil L --> posted:
 
@@ -80,9 +86,13 @@ The new comment notification message is sent by friendlymail to the host user, w
 <!-- example:text comment-notification -->
 ```
 From: Kath L (via friendlymail) <phil@test.com>
+Reply-To: friendlymail <phil+fm-5zsjvbqluldgg5vp@test.com>
 Subject: New comment: "hello, universe!"
 To: Phil L <phil@test.com>
-X-friendlymail: {"messageType":"new_comment_notification","postData":{"refId":"262","type":"text", ...}}
+X-friendlymail: {"messageType":"new_comment_notification","postData":{"refId":"262","type":"text", ...},"replyPost":"<post-261@test.com>"}
+
+## Reply above this line ##
+If you reply, your reply is posted as a comment that this post's followers can see, unless it starts with "$", which runs a command.
 
 Kath L --> commented on your post:
 
@@ -117,9 +127,13 @@ Example. Dave K follows post 261 (he commented "nice!", refId 262); Kath L then 
 <!-- example:text followed-comment-notification -->
 ```
 From: Kath L (via friendlymail) <phil@test.com>
+Reply-To: friendlymail <phil+fm-5zsjvbqluldgg5vp@test.com>
 Subject: New comment: "hello, universe!"
 To: Dave K <dave@test.com>
-X-friendlymail: {"messageType":"followed_post_comment_notification","postData":{"refId":"263","type":"text", ...}}
+X-friendlymail: {"messageType":"followed_post_comment_notification","postData":{"refId":"263","type":"text", ...},"replyPost":"<post-261@test.com>"}
+
+## Reply above this line ##
+If you reply, your reply is posted as a comment that this post's followers can see, unless it starts with "$", which runs a command.
 
 Kath L --> commented on Phil L's post:
 
@@ -410,6 +424,11 @@ Feature: Followed post comment notification
     When "kath@test.com" sends a message with subject "Fm Comment 💬:262" and body "agreed" to "phil@test.com"
     Then friendlymail sends a followed post comment notification to "dave@test.com"
     And the Comment link refId is "261"
+
+  Scenario: A comment notification invites a reply
+    When "kath@test.com" comments on post "261"
+    Then the notification to "dave@test.com" starts with "## Reply above this line ##"
+    And it contains "If you reply, your reply is posted as a comment that this post's followers can see, unless it starts with "$", which runs a command."
 
   Scenario: The commenter's email address is not shown
     When "kath@test.com" comments on post "261"

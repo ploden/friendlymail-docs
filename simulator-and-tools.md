@@ -48,7 +48,7 @@ The daemon (`--config <file>`), live and local simulators (`--host-config <file>
 - One `key=value` per line. The key is the text before the first `=`; key and value are trimmed.
 - Blank lines and lines starting with `#` are ignored. There are **no end-of-line comments**: a `#` after a value is part of the value.
 - `$NAME` or `${NAME}` anywhere in a value is replaced by that environment variable. If it is not set, the tool prints `Config error: environment variable $NAME is not set` and exits 1. Use this for passwords.
-- A boolean key is on unless its value is `false` (in any letter case). A key with no `=` is on.
+- A boolean key is on unless its value is `false` (in any letter case). A key with no `=` is on. A boolean key that is not set is off, except `reply-tags`, whose default [depends on the provider](message-basics.md#when-tags-are-on). So `reply-tags=false` must be kept as an explicit off, not dropped.
 - A key `x` means the same as the flag `--x`. A flag on the command line overrides the file.
 
 ```
@@ -88,16 +88,18 @@ smtp-pass=$MAIL_PASS
 | `archive-rule` (boolean) | see [Daemon](#daemon) | off | - | - |
 | `interval` | seconds between daemon cycles | 10 | - | - |
 | `verbose` (boolean) | log each message | off | off | off |
+| `reply-tags` (boolean) | send [tagged reply addresses](message-basics.md#tagged-reply-addresses) | [by provider](message-basics.md#when-tags-are-on) | by provider | - |
 | `dry-run` (boolean) | report only | rejected | - | off |
 | `delay`, `send-delay`, `sim-send-delay`, `local`, `data-dir`, `fm-host`, `non-host-email-N`, `non-host-name-N`, `non-host-user-N` | see [Live Simulator](#live-simulator) | rejected | see there | - |
 
 How each tool reads its command line:
-- Daemon: `--key value` only. `--config` is command line only.
+- Daemon: `--key value` only; a boolean is the flag alone. `--config` is command line only.
+- `--reply-tags` turns tags on and `--no-reply-tags` (command line only) turns them off, for the daemon and all three simulators. Either overrides the config file; if both are given, the last wins.
 - Live and local simulator: `--key value` or `--key=value`. `--host-config` and `--role` are command line only. An unknown flag is ignored together with the argument after it.
 - Purge: `--key value` for connection settings. Put the config file path first: the first argument that does not start with `--` is taken as the path.
 
 ## Message files
-A message file is one email, used by the `load` command:
+A message file is one email, used by the `load` and [`reply`](#the-reply-command) commands:
 ```
 From: [host]
 To: [host]
@@ -146,6 +148,7 @@ Sim scripts live at `sim_scripts/<name>/<name>.sim`. List them with `find sim_sc
 | `load <file>` | deliver the message file, then run a cycle | before `start`: queue the file. After: queue it and run a cycle |
 | `load $N` | not supported | load file number N from the printed list |
 | `send "mailto:<to>?subject=<s>&body=<b>"` | deliver that message from this instance's host, then run a cycle. Quotes are optional; `subject` and `body` are URL-encoded, and `+` means a space | after `start` only; same |
+| `reply <file> [type=<messageType>]` | [reply](#the-reply-command) to the latest friendlymail message received, then run a cycle | after `start` only; same |
 | `wait-for-inbound step=N` | wait for a message another role delivered at its step N | not supported |
 | `wait-for-message type=<messageType>` | local only: wait for a message in this Inbox with that X-friendlymail `messageType` | not supported |
 | `show --drafts`, `show --sent` | not supported | after `start` only |
@@ -155,11 +158,35 @@ Sim scripts live at `sim_scripts/<name>/<name>.sim`. List them with `find sim_sc
 ### Steps and X-Sim-Step
 Each instance numbers its own steps from 1. Every command line it executes counts, including `q` and a failing command. These do **not** count: blank and comment lines, `if-role`, `end-role`, lines skipped because they belong to another role, `wait-for-inbound` and `wait-for-message`.
 
-A message delivered by `load` or `send` carries the header `X-Sim-Step: <step number>`. `wait-for-inbound step=N` waits for a message with that value from another instance, so N is the **other role's** step number. Messages friendlymail itself sends carry no `X-Sim-Step`.
+A message delivered by `load`, `send` or `reply` carries the header `X-Sim-Step: <step number>`. `wait-for-inbound step=N` waits for a message with that value from another instance, so N is the **other role's** step number. Messages friendlymail itself sends carry no `X-Sim-Step`.
 
 In the accept-invite sample, `non-host-user-1` runs `start` (step 1), loads its `$ adduser` (step 2), waits for the invitation (no step) and loads `$ follow` (step 3). The host waits with `wait-for-inbound step=3`.
 
 Waits give up after 5 minutes and the run exits 1.
+
+### The reply command
+`reply <file> [type=<messageType>]` does what pressing Reply in a mail program does.
+
+**Which message is answered.** Only messages friendlymail sent count: those with an X-friendlymail header, so not script messages or the `$ follow` sent to another host.
+- Live and local simulator: the latest one received in this instance's Inbox during this run. Latest is by [message order](message-basics.md#message-order); in local mode, the highest Inbox number. The command does not wait for one to arrive.
+- Interactive simulator: the last one sent in this session whose `To` includes the file's `From`.
+- With `type=`, only messages with that X-friendlymail `messageType` are considered.
+
+**The file** is a [message file](#message-files). `From` and the body are required. `To` and `Subject` are optional; when present they replace the values below. `Attachment` and placeholders work as for `load`; other headers are ignored.
+
+| Part of the reply | Value |
+|---|---|
+| `To` | the answered message's `Reply-To`, or its `From` if it has none |
+| `Subject` | `Re: ` and its subject; no second `Re: ` if it already starts with one |
+| `In-Reply-To` | its Message-ID |
+| `References` | its `References`, if any, then its Message-ID, separated by spaces |
+| `Message-ID`, `Date` | new |
+| `X-Sim-Step` | this step's number |
+| Body | the file's body, a blank line, `On <its Date>, <its From> wrote:`, then each line of its plain text prefixed with "> " |
+
+The reply is delivered like a loaded message. It has no X-friendlymail header.
+
+It is a [failed step](#failed-steps) if the file is missing, cannot be parsed, or lacks `From` or a body; if no message qualifies; or, in the interactive simulator, before `start`. Nothing is delivered.
 
 ### Failed steps
 A step fails when a file is missing or cannot be parsed, an attachment is unusable, a `mailto:` URL is invalid, a wait lacks its argument or is not supported in this mode, or the command is unknown. The tool reports it on standard error and exits with a non-zero status, either at once or after running the remaining lines. *(Assumed; see [Open questions](#open-questions--needs-user-decision).)* This applies to the live and local simulators and to `--script` mode of the interactive simulator; a typed command that fails at the interactive prompt is reported and the session continues.
@@ -168,7 +195,7 @@ A step fails when a file is missing or cannot be parsed, an attachment is unusab
 friendlymail also includes a simulator for processing simulated messages and showing the resulting output. It uses no network.
 
 ```
-npm run process -- --host-email phil@test.com --host-name "Phil L" [--base-dir <dir>] [--script <file>] [message-file...]
+npm run process -- --host-email phil@test.com --host-name "Phil L" [--reply-tags | --no-reply-tags] [--base-dir <dir>] [--script <file>] [message-file...]
 ```
 
 | Argument | Meaning |
@@ -178,13 +205,13 @@ npm run process -- --host-email phil@test.com --host-name "Phil L" [--base-dir <
 | `--script <file>` | run the commands in the file, echoing each as `> <command>`, until `q` or the end. Missing file: exit 1 |
 | `message-file...` | batch mode: load these files (a missing one gets a warning), run one cycle, print what was sent, exit. Takes precedence over `--script` |
 
-Any other `--` argument exits 1.
+`--reply-tags` and `--no-reply-tags` are described under [Config files](#config-files). Any other `--` argument exits 1.
 
 **Workflow.** Nothing is processed at launch. The prompt is `> ` and the files are listed as "Available .txt files:" with numbers, again after each command. Until `start`, only `load`, `start` and `q` are accepted. `start` runs a daemon cycle, which processes the queued messages and **sends every draft at once**; on an empty store it sends the Welcome Message. There is no command that sends a chosen draft, and `show --drafts` normally prints `Drafts: (none)`.
 
 After a cycle the tool prints `Sent (<count>):` and, for each new message, `--- Sent <n> ---`, `From:`, `To:`, `Subject:`, the decoded X-friendlymail JSON, `Body:` and the body, or `Sent: (none)`. `show --sent` prints all of them.
 
-**Files.** `simulator/sent/` receives each sent message and `simulator/received/` each loaded one, as `1.txt`, `2.txt`, ... (not padded), with `1.html` when there is an HTML part. A `.txt` file holds `From`, `To`, `Subject`, `Date`, `X-friendlymail` (if any), a blank line and the body. Both directories are emptied at startup. Photos are embedded in the HTML as base64 data.
+**Files.** `simulator/sent/` receives each sent message and `simulator/received/` each loaded one, as `1.txt`, `2.txt`, ... (not padded), with `1.html` when there is an HTML part. A `.txt` file holds `From`, `To`, `Subject`, `Date`, `X-friendlymail`, `Reply-To`, `In-Reply-To`, `References` and `Auto-Submitted` (each if present), a blank line and the body. Both directories are emptied at startup. Photos are embedded in the HTML as base64 data.
 
 Exit status is 0 after `q`, end of input or the end of a script, unless a step [failed](#failed-steps).
 
@@ -202,6 +229,7 @@ npm run live-sim -- --test-config <file>
 | `<sim-file>` | required | the script |
 | `--role <role>` | `host` | `host` or `non-host-user-N`. Anything else exits 1 |
 | `--verbose` | off | summarise sent messages after each cycle |
+| `--reply-tags`, `--no-reply-tags` | [by provider](message-basics.md#when-tags-are-on) | turn [tagged reply addresses](message-basics.md#tagged-reply-addresses) on or off |
 | `--delay <ms>` | 10000 | **milliseconds** to wait after each cycle |
 | `--send-delay <s>` | 0 | **seconds** between the drafts sent in one cycle |
 | `--sim-send-delay <s>` | 0 | **seconds** between delivering a script message and the cycle |
@@ -215,7 +243,7 @@ With `--role non-host-user-N`, this instance's `host-email` and `host-name` beco
 
 At start the tool prints the host, servers (or data directory), since date, script and role. It prints `[step <n>] <line>` for each command (`[step -]` for waits) and `Sim complete.` at the end.
 
-**Delivery.** `load` and `send` send the message by SMTP, with the sender `smtp-user`, **to the addresses in its `To` header** (see [Known gaps](#known-gaps-vs-implementation)). The message has `From`, `To`, `Subject`, `Date`, a new `Message-ID` and a UTF-8 plain text body, plus the attachment if any, and `X-Sim-Step`. Replies and notifications are sent by the daemon cycle.
+**Delivery.** `load`, `send` and `reply` send the message by SMTP, with the sender `smtp-user`, **to the addresses in its `To` header** (see [Known gaps](#known-gaps-vs-implementation)). The message has `From`, `To`, `Subject`, `Date`, a new `Message-ID` and a UTF-8 plain text body, plus the attachment if any, and `X-Sim-Step`. A `reply` also has `In-Reply-To` and `References`. Replies and notifications are sent by the daemon cycle.
 
 **Waiting.** `wait-for-inbound` checks this account's mail every 5 seconds for a message from this run with the given `X-Sim-Step`, including one that arrived before the wait began. `wait-for-message` is not available.
 
@@ -239,7 +267,7 @@ npm run live-sim -- --local --host-config local_sim_config_host.txt \
 
 A non-host config file typically has `host-email` (that participant's address), `host-name`, `data-dir` and `fm-host` (the address of the `host` instance).
 
-**Delivery.** Every message, whether from `load`, `send` or a daemon cycle, is written to the Inbox of each address in `To`, with its attachments. A message from `load` or `send` is also written to the loading instance's own Inbox, which its daemon reads. A sent message is also written to the sender's Sent. One message has one `Message-ID` everywhere and is processed once by each instance.
+**Delivery.** Every message, whether from `load`, `send`, `reply` or a daemon cycle, is written to the Inbox of each address in `To` (a tagged reply address goes to the mailbox of its untagged address), with its attachments. A message from `load`, `send` or `reply` is also written to the loading instance's own Inbox, which its daemon reads. A sent message is also written to the sender's Sent. One message has one `Message-ID` everywhere and is processed once by each instance.
 
 **Output layout.**
 ```
@@ -250,9 +278,9 @@ A non-host config file typically has `host-email` (that participant's address), 
 <data-dir>/.sim-present-<role>
 ```
 - Numbers are four digits, counted separately in each folder from 0001.
-- `.txt`: the headers `From`, `To`, `Subject`, `Date`, `Message-ID`, then `X-friendlymail` (the Quoted-Printable encoded JSON, on one line) and `X-Sim-Step` if present, a blank line and the plain text body. `From` includes the display name when there is one.
+- `.txt`: the headers `From`, `To`, `Subject`, `Date`, `Message-ID`, then `X-friendlymail` (the Quoted-Printable encoded JSON, on one line), `X-Sim-Step`, `Reply-To`, `In-Reply-To`, `References` and `Auto-Submitted`, each if present, a blank line and the plain text body. `From` includes the display name when there is one.
 - `.html`: the HTML part, only when there is one.
-- `.eml`: the same message as a MIME file for mail programs: `multipart/alternative` when there is HTML, else `text/plain`.
+- `.eml`: the same message as a MIME file for mail programs: `multipart/alternative` when there is HTML, else `text/plain`. It has the same headers as the `.txt` file.
 - `.sim-present-<role>` marks a running role. Its form is free.
 
 **Waiting** polls every 2 seconds. `wait-for-inbound` matches a message in this Inbox with that `X-Sim-Step` that another instance wrote, including one that arrived before the wait began. `wait-for-message` matches any message in this Inbox with that `messageType`.
@@ -269,17 +297,17 @@ npm run daemon -- --host-email phil@test.com [options]
 npm run daemon -- --config <file>
 ```
 
-Flags are the [config keys](#config-files) of the daemon column: `--host-email` (required), `--smtp-host`, `--smtp-port`, `--smtp-secure`, `--smtp-user`, `--smtp-pass`, `--imap-host`, `--imap-port`, `--imap-secure`, `--imap-user`, `--imap-pass`, `--interval`, `--since`, `--archive-folder`, `--archive-rule`, `--allow-self-signed`, `--verbose` and `--config`. The connection defaults suit a test mail server on localhost. A missing or invalid host address, an unknown option, an unreadable config file or an unset variable exits 1.
+Flags are the [config keys](#config-files) of the daemon column: `--host-email` (required), `--smtp-host`, `--smtp-port`, `--smtp-secure`, `--smtp-user`, `--smtp-pass`, `--imap-host`, `--imap-port`, `--imap-secure`, `--imap-user`, `--imap-pass`, `--interval`, `--since`, `--archive-folder`, `--archive-rule`, `--reply-tags`, `--no-reply-tags`, `--allow-self-signed`, `--verbose` and `--config`. The connection defaults suit a test mail server on localhost. A missing or invalid host address, an unknown option, an unreadable config file or an unset variable exits 1.
 
 It runs one cycle immediately, then waits `interval` seconds after each cycle, until stopped (Ctrl+C). A cycle that fails is logged and the next one still runs.
 
 **A cycle**:
 1. Read the mail in the folders that count, not older than `since` ([Storage](message-basics.md#storage-the-mailbox-is-the-only-storage) says which folders, and in what order messages are taken). One `Message-ID` is one message.
 2. Work out the messages due, from all the mail read.
-3. Send them one after another by SMTP, saving a copy of each in the sent folder, marked as read, with the same `From`, `To`, `Subject`, `Message-ID`, X-friendlymail header and plain text.
+3. Send them one after another by SMTP, saving a copy of each in the sent folder, marked as read, with the same `From`, `To`, `Subject`, `Message-ID`, `Reply-To`, `Auto-Submitted`, X-friendlymail header and plain text.
 4. Read the mail again, so that the copies are known.
 
-**Sent mail.** `From` is as described in [message-basics.md](message-basics.md#definitions), with the X-friendlymail header, plain text and HTML parts, and photos attached inline and referenced from the HTML (`cid:post_photo`, `cid:profile_pic`).
+**Sent mail.** `From` is as described in [message-basics.md](message-basics.md#definitions), with the X-friendlymail header, [`Auto-Submitted`](message-basics.md#friendlymails-own-messages), a [tagged `Reply-To`](message-basics.md#tagged-reply-addresses) when tags are on, plain text and HTML parts, and photos attached inline and referenced from the HTML (`cid:post_photo`, `cid:profile_pic`).
 
 **Host display name.** The daemon takes it from the display name on mail in the sent folder that the IMAP user wrote (no X-friendlymail header). The live simulator does the same and falls back to `host-name`; the local simulator uses `host-name`.
 
@@ -298,7 +326,8 @@ Purge deletes all friendlymail-related messages from every folder (inbox, sent, 
 
 **What matches.** A message received on or after 2026-04-01 (FRIENDLYMAIL_EPOCH; the server's receipt date, to the day) is friendlymail-related if either:
 - it has an X-friendlymail header; or
-- its subject is exactly `Fm`, `fm` or `📻`, or begins with `Fm Like` or `Fm Comment`.
+- its subject is exactly `Fm`, `fm` or `📻`, or begins with `Fm Like` or `Fm Comment`; or
+- it is a [reply](message-basics.md#replies): it has In-Reply-To or References and an address in To has the tagged form `+fm-cmd` or `+fm-` with a 16-character token (no sent copy or post is needed), or its In-Reply-To is the Message-ID of a message that has an X-friendlymail header. Replies have other subjects and no header, yet hold comments and commands. Purge finds these matches before it deletes anything.
 
 A subject or sender that merely mentions friendlymail is not enough.
 
@@ -453,6 +482,24 @@ Feature: Local simulator
     When only the "host" role is started
     Then after 30 seconds it exits with status 1
 
+Feature: Reply command
+  Scenario: A follower replies to the latest notification
+    Given the local simulator with "--reply-tags" and an instance that has received a new post notification
+    When its script runs "reply nice.txt"
+    Then the message delivered to the host has In-Reply-To the notification's Message-ID
+    And its To is the notification's Reply-To
+    And it carries X-Sim-Step
+
+  Scenario: Choosing by message type
+    Given an instance whose latest friendlymail message is a follow_response and that earlier received a new post notification
+    When its script runs "reply nice.txt type=new_post_notification"
+    Then the new post notification is answered
+
+  Scenario: Nothing to reply to
+    Given an instance that has received no friendlymail message
+    When its script runs "reply nice.txt"
+    Then the step fails and nothing is delivered
+
 Feature: Daemon
   Scenario: A failed cycle does not stop the daemon
     Given the mail server is unreachable for one cycle
@@ -508,6 +555,17 @@ Feature: Purge
       | an empty line                |
       | missing because input closed |
 
+  Scenario Outline: Purge matches replies
+    Given an account with a reply with subject "Re: hello" recognised by <means>
+    When "npx tsx purge-friendlymail.ts <config-file>" is run
+    And the user answers "yes"
+    Then the reply is deleted
+
+    Examples:
+      | means                                             |
+      | a tagged To address, with an In-Reply-To header    |
+      | In-Reply-To a message with an X-friendlymail header |
+
   Scenario: Purge leaves other mail alone
     Given an account with a message with subject "Lunch?" and no X-friendlymail header
     When "npx tsx purge-friendlymail.ts <config-file>" is run
@@ -526,7 +584,7 @@ Feature: Purge
 
 ## Decisions
 - **Purge confirmation (user decision)**: purge asks before deleting. There is no option to skip the question.
-- **Purge scope**: only friendlymail messages (X-friendlymail header or Fm/fm/📻/"Fm Like"/"Fm Comment" subjects), in all folders, received on or after 2026-04-01. Source: purge-friendlymail.ts and FRIENDLYMAIL_EPOCH in src/constants.ts.
+- **Purge scope**: only friendlymail messages (X-friendlymail header, Fm/fm/📻/"Fm Like"/"Fm Comment" subjects, or replies to friendlymail messages), in all folders, received on or after 2026-04-01. Source: purge-friendlymail.ts and FRIENDLYMAIL_EPOCH in src/constants.ts.
 - **This document is the reference** for flags, config keys and formats; comments in the code are not. Where the two differ, see the known gaps.
 - **Sources**: run-daemon.ts, run-live-sim.ts, run-process-messages.ts, purge-friendlymail.ts, sim-to-mbox.ts, build-viewer.mjs, and src/models/ (EmailMailProvider, LocalSimMailProvider, SimMessageProvider, Daemon).
 - **Local simulator .html files**: written only for messages that have an HTML part. Source: LocalSimMailProvider.impl.ts.

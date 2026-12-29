@@ -1,5 +1,8 @@
 {{! New comment notification, for the host or for a follower of the post (unfollow_ref set). Same data as html/comment_notification.html:
-    header, comment, host_email, like_ref, comment_ref, unfollow_ref?, thread[{name, text}] }}
+    accepts_reply?, header, comment, host_email, like_ref, comment_ref, unfollow_ref?, thread[{name, text}] }}
+{{#if accepts_reply}}
+{{> reply_marker}}
+{{/if}}
 {{ header }}
 
 "{{ comment }}"
