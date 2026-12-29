@@ -1,0 +1,6 @@
+From: [host]
+To: [host]
+Subject: Fm
+Message-ID: [message-id]
+
+$ adduser

@@ -37,7 +37,7 @@ The friendlymail behaviour that the tools drive (commands, posts, notifications,
 - tool commands, flags, defaults and exit statuses;
 - config keys, precedence, comment and `$VAR` rules;
 - message file headers, placeholders and test users;
-- sim script commands, role blocks, step numbering and the `X-Sim-Step` header;
+- sim script role names and types, commands, role blocks, step numbering and the `X-Sim-Step` header;
 - output directory and file layout (the converter and log viewer read it);
 - which messages are sent, read and deleted, and the purge confirmation.
 
@@ -90,7 +90,7 @@ smtp-pass=$MAIL_PASS
 | `verbose` (boolean) | log each message | off | off | off |
 | `reply-tags` (boolean) | send [tagged reply addresses](message-basics.md#tagged-reply-addresses) | [by provider](message-basics.md#when-tags-are-on) | by provider | - |
 | `dry-run` (boolean) | report only | rejected | - | off |
-| `delay`, `send-delay`, `sim-send-delay`, `local`, `data-dir`, `fm-host`, `non-host-email-N`, `non-host-name-N`, `non-host-user-N` | see [Live Simulator](#live-simulator) | rejected | see there | - |
+| `delay`, `send-delay`, `sim-send-delay`, `local`, `data-dir`, `fm-host`, `user-email-N`, `user-name-N` | see [Live Simulator](#live-simulator) | rejected | see there | - |
 
 How each tool reads its command line:
 - Daemon: `--key value` only; a boolean is the flag alone. `--config` is command line only.
@@ -131,23 +131,27 @@ Replaced everywhere in the file, headers and body, before it is parsed. Other br
 | `[host]` | `Phil L <phil@test.com>` |
 | `[host-name]` | `Phil L` |
 | `[host-email]` | `<phil@test.com>` (**with** angle brackets) |
-| `[non-host-N]` | `Alice Johnson <alice@test.com>` |
-| `[non-host-name-N]` | `Alice Johnson` |
-| `[non-host-email-N]` | `alice@test.com` (**without** angle brackets) |
+| `[user-N]` | `Alice Johnson <alice@test.com>` |
+| `[user-name-N]` | `Alice Johnson` |
+| `[user-email-N]` | `alice@test.com` (**without** angle brackets) |
 
 In the live and local simulators, when `fm-host` is set the three host placeholders refer to that address, and the name is the part of it before `@`, unchanged.
 
-N runs from 1 to 20. The built-in test users are, in order, Alice Johnson, Bob Smith, Carol Williams, Dave Brown, Eve Davis, Frank Miller, Grace Wilson, Henry Moore, Iris Taylor, Jack Anderson, Kate Thomas, Liam Jackson, Mia White, Noah Harris, Olivia Martin, Pete Garcia, Quinn Martinez, Rose Robinson, Sam Clark and Tina Lewis. Each has the address `<first name in lower case>@test.com`. The live and local simulators can override them with `non-host-email-N` and `non-host-name-N` (`non-host-user-N` is another name for `non-host-email-N`).
+N runs from 1 to 20. The built-in test users are, in order, Alice Johnson, Bob Smith, Carol Williams, Dave Brown, Eve Davis, Frank Miller, Grace Wilson, Henry Moore, Iris Taylor, Jack Anderson, Kate Thomas, Liam Jackson, Mia White, Noah Harris, Olivia Martin, Pete Garcia, Quinn Martinez, Rose Robinson, Sam Clark and Tina Lewis. Each has the address `<first name in lower case>@test.com`. The live and local simulators can override them with `user-email-N` and `user-name-N`.
+
+`[user-N]` names a person, not a role type: it is the same person whether a script runs them as `fm-user-N` or `non-fm-user-N` ([Participants and roles](#participants-and-roles)). A user is not the host unless designated as host, so these names do not say "non-host".
+
+The earlier names are not aliases. A message file containing `[non-host-N]`, `[non-host-name-N]` or `[non-host-email-N]` is a [failed step](#failed-steps). A config key or flag `non-host-email-N`, `non-host-name-N` or `non-host-user-N` given to the live or local simulator exits 1 and names the replacement (`user-email-N` or `user-name-N`), so that an old file does not silently fall back to the test users.
 
 ## Sim scripts
-Sim scripts live at `sim_scripts/<name>/<name>.sim`. List them with `find sim_scripts -name '*.sim'`. Sample message files are in `sim_messages/`. A script is one command per line. Lines are trimmed; blank lines and lines starting with `#` are ignored. File paths in commands are relative to the current directory.
+The sample sim scripts and message files are part of these documents. Sim scripts live at `friendlymail-docs/sim_scripts/<name>/<name>.sim`. List them with `find friendlymail-docs/sim_scripts -name '*.sim'`. Sample message files are in `friendlymail-docs/sim_messages/`. These paths are from the project root of the code, where the sims are run. Simulator output is not part of these documents: `sim_output/` and the config files stay in the project root, with the code. A script is one command per line. Lines are trimmed; blank lines and lines starting with `#` are ignored. File paths in commands are relative to the current directory.
 
 | Command | Live and local simulator | Interactive simulator |
 |---|---|---|
 | `start`, `run`, `send` | run one daemon cycle, then wait `delay` | run one daemon cycle and print what was sent |
 | `load <file>` | deliver the message file, then run a cycle | before `start`: queue the file. After: queue it and run a cycle |
 | `load $N` | not supported | load file number N from the printed list |
-| `send "mailto:<to>?subject=<s>&body=<b>"` | deliver that message from this instance's host, then run a cycle. Quotes are optional; `subject` and `body` are URL-encoded, and `+` means a space | after `start` only; same |
+| `send "mailto:<to>?subject=<s>&body=<b>"` | deliver that message from this instance's own address, then run a cycle. Quotes are optional; `subject` and `body` are URL-encoded, and `+` means a space | after `start` only; same |
 | `reply <file> [type=<messageType>]` | [reply](#the-reply-command) to the latest friendlymail message received, then run a cycle | after `start` only; same |
 | `wait-for-inbound step=N` | wait for a message another role delivered at its step N | not supported |
 | `wait-for-message type=<messageType>` | local only: wait for a message in this Inbox with that X-friendlymail `messageType` | not supported |
@@ -155,12 +159,71 @@ Sim scripts live at `sim_scripts/<name>/<name>.sim`. List them with `find sim_sc
 | `if-role <role>` ... `end-role` | run the lines between only when this instance has that role. Blocks do not nest | not supported |
 | `q` | stop | stop |
 
+### Participants and roles
+Each instance of the live or local simulator plays one participant, named by its role. **A participant is the host only when designated as host (role `host`). Every other participant is a non-host user.**
+
+| Role | Who | Runs friendlymail |
+|---|---|---|
+| `host` | the host user | yes |
+| `fm-user-N` | a non-host user who runs their own friendlymail instance, for their own mailbox | yes |
+| `non-fm-user-N` | a non-host user who does **not** run friendlymail: a mailbox and an ordinary mail program | no |
+
+- N is a whole number from 1 to 20 without a leading zero, and is the number of a [test user](#placeholders). `non-fm-user-1` is Alice Johnson (`alice@test.com`). `fm-user-1` is also Alice: the two differ only in whether friendlymail runs for her.
+- A script may name several non-host roles of either type, but not both `fm-user-N` and `non-fm-user-N` for the same N.
+- The type comes from the role name alone: the `--role` value and the `if-role` lines. No config key sets it. Role names are matched exactly, including letter case.
+- These are errors, and the instance exits 1 before it deletes, writes or sends anything: a `--role` value or an `if-role` name that is not one of the three forms (including the earlier `non-host-user-N`); a script naming both types for one N; and a `--role` of one type when the script names the other type for that N.
+- The interactive simulator has no roles.
+
+In the product requirements "non-host" still means any sender other than the host, whether or not they run friendlymail.
+
+#### What a non-fm-user does and does not do
+No friendlymail runs for a non-fm-user. So they get no Welcome Message, have no friendlymail user account, and nothing on their side generates a reply or notification. A command sent to them, such as the `$ follow` from a host's `$ follow <address>`, stays unanswered in their Inbox. They still receive mail, including what other participants' friendlymail sends them, and can send and reply. They do not run `$ adduser`; a command they send to their own address is only mail, and nothing answers it.
+
+| Command | For a `non-fm-user-N` instance | Counts as a step |
+|---|---|---|
+| `start`, `run`, `send` | does nothing: no daemon cycle, nothing is read or sent, and no `delay` | yes |
+| `load <file>` | deliver the message file; no cycle | yes |
+| `send "mailto:..."` | deliver that message from this participant's address; no cycle | yes |
+| `reply <file> [type=<messageType>]` | [reply](#the-reply-command) to the latest friendlymail message in their Inbox; no cycle | yes |
+| `wait-for-inbound step=N` | as for other roles | no |
+| `wait-for-message type=<messageType>` | as for other roles (local mode only) | no |
+| `q` | stop | yes |
+
+`start` is allowed and counts, so that a line has the same step number whatever the role type. A non-fm-user block does not need it, and the examples here leave it out. `delay`, `send-delay`, `verbose`, `reply-tags` and `archive-folder` have no effect for this role; `sim-send-delay` still applies before the next line. Waits, [failed steps](#failed-steps) and the exit status work as for other roles.
+
+**Their mail.** A message they `load`, `send` or `reply` with has no X-friendlymail or `Auto-Submitted` header. In local mode it is written to their own `Sent` folder, as a mail program saves sent mail, and to the Inbox of each address in `To`. It is in their own Inbox only if their address is in `To`. In live mode it is sent by SMTP; the simulator saves no copy itself.
+
+#### Example: invite, follow, post and comment with a non-fm-user
+`friendlymail-docs/sim_scripts/adduser_send_invite_create_post/adduser_send_invite_create_post.sim`, in which Alice is `non-fm-user-1`:
+```
+# Set a profile pic, invite, follow, post and comment. Run host and non-fm-user-1 with the same --data-dir.
+if-role host
+start
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+load friendlymail-docs/sim_messages/set_profile_pic_linus.txt
+load friendlymail-docs/sim_messages/invite.txt
+wait-for-inbound step=1
+start
+load friendlymail-docs/sim_messages/create_post.txt
+wait-for-inbound step=2
+start
+end-role
+
+if-role non-fm-user-1
+wait-for-message type=invite
+load friendlymail-docs/sim_messages/follow.txt
+wait-for-message type=new_post_notification
+reply friendlymail-docs/sim_messages/reply_comment.txt type=new_post_notification
+end-role
+```
+Alice's block has two steps: `load` of `$ follow` is step 1 and the `reply` is step 2, so the host waits for `step=1` and `step=2`. (With a `start` line at the top of her block they would be 2 and 3.) She runs no `$ adduser`. Her Inbox gets the invitation, the "You are now following" reply and the new post notification, and no Welcome Message; her `Sent` gets her `$ follow` and her reply.
+
 ### Steps and X-Sim-Step
-Each instance numbers its own steps from 1. Every command line it executes counts, including `q` and a failing command. These do **not** count: blank and comment lines, `if-role`, `end-role`, lines skipped because they belong to another role, `wait-for-inbound` and `wait-for-message`.
+Each instance numbers its own steps from 1. Every command line it executes counts, including `q`, a failing command and a `start` that does nothing for a [non-fm-user](#what-a-non-fm-user-does-and-does-not-do). These do **not** count: blank and comment lines, `if-role`, `end-role`, lines skipped because they belong to another role, `wait-for-inbound` and `wait-for-message`.
 
 A message delivered by `load`, `send` or `reply` carries the header `X-Sim-Step: <step number>`. `wait-for-inbound step=N` waits for a message with that value from another instance, so N is the **other role's** step number. Messages friendlymail itself sends carry no `X-Sim-Step`.
 
-In the accept-invite sample, `non-host-user-1` runs `start` (step 1), loads its `$ adduser` (step 2), waits for the invitation (no step) and loads `$ follow` (step 3). The host waits with `wait-for-inbound step=3`.
+For example, an `fm-user-1` block that runs `start` (step 1), loads its `$ adduser` (step 2), waits for the invitation (no step) and loads `$ follow` (step 3) is waited for with `wait-for-inbound step=3`. A `non-fm-user-1` block that only waits for the invitation and loads `$ follow` is waited for with `step=1` ([example](#example-invite-follow-post-and-comment-with-a-non-fm-user)).
 
 Waits give up after 5 minutes and the run exits 1.
 
@@ -216,7 +279,7 @@ After a cycle the tool prints `Sent (<count>):` and, for each new message, `--- 
 Exit status is 0 after `q`, end of input or the end of a script, unless a step [failed](#failed-steps).
 
 ## Live Simulator
-`run-live-sim.ts` runs a sim script against real email accounts, one instance per participant, each with its own config file. Each instance runs its own friendlymail daemon for its own account.
+`run-live-sim.ts` runs a sim script against real email accounts, one instance per participant, each with its own config file. A `host` or `fm-user-N` instance runs its own friendlymail daemon for its own account. A `non-fm-user-N` instance runs no daemon: it only sends script messages and reads its Inbox for waits and replies.
 
 ```
 npm run live-sim -- --host-config <file> <sim-file> [options]
@@ -227,19 +290,19 @@ npm run live-sim -- --test-config <file>
 |---|---|---|
 | `--host-config <file>` | required | [config file](#config-files) for this instance |
 | `<sim-file>` | required | the script |
-| `--role <role>` | `host` | `host` or `non-host-user-N`. Anything else exits 1 |
+| `--role <role>` | `host` | `host`, `fm-user-N` or `non-fm-user-N` ([Participants and roles](#participants-and-roles)). Anything else exits 1 |
 | `--verbose` | off | summarise sent messages after each cycle |
 | `--reply-tags`, `--no-reply-tags` | [by provider](message-basics.md#when-tags-are-on) | turn [tagged reply addresses](message-basics.md#tagged-reply-addresses) on or off |
 | `--delay <ms>` | 10000 | **milliseconds** to wait after each cycle |
 | `--send-delay <s>` | 0 | **seconds** between the drafts sent in one cycle |
 | `--sim-send-delay <s>` | 0 | **seconds** between delivering a script message and the cycle |
-| `--fm-host <address>` | none | the friendlymail host that `[host]` refers to, for a non-host instance |
-| `--non-host-email-N`, `--non-host-name-N`, `--non-host-user-N` | test users | override [test user](#placeholders) N |
+| `--fm-host <address>` | none | the friendlymail host that `[host]` refers to, for an `fm-user-N` or `non-fm-user-N` instance. Required for `non-fm-user-N` |
+| `--user-email-N`, `--user-name-N` | test users | override [test user](#placeholders) N |
 | `--local` | off | [local mode](#local-simulator) |
 | `--data-dir <dir>` | `./sim_data` | local mode output |
 | `--test-config <file>` | - | log in to the SMTP and IMAP servers in the file, print `OK` or `FAIL: <reason>` for each, exit 0 if all pass and 1 if not. No sim file needed |
 
-With `--role non-host-user-N`, this instance's `host-email` and `host-name` become test user N, unless overridden. The `host` instance must be given the same address (`non-host-email-N`), or its messages go to the default test address.
+With `--role fm-user-N` or `--role non-fm-user-N`, this instance's `host-email` and `host-name` become test user N, unless overridden. In these two roles' config files `host-email` and `host-name` mean the participant's own address and name; they do not make the participant the host. The `host` instance must be given the same address (`user-email-N`), or its messages go to the default test address. A `non-fm-user-N` instance without `fm-host` exits 1, because `[host]` cannot refer to its own address.
 
 At start the tool prints the host, servers (or data directory), since date, script and role. It prints `[step <n>] <line>` for each command (`[step -]` for waits) and `Sim complete.` at the end.
 
@@ -263,11 +326,16 @@ npm run live-sim -- --local --host-config local_sim_config_host.txt \
   --role host --data-dir sim_output/<name> <sim-file>
 ```
 
-**Roles.** The roles of a script are `host` plus every role named in an `if-role` line. Run one instance per role, all with the same `--data-dir`, and start `host` first. A non-host instance waits up to 30 seconds for the `host` instance to have cleared and set up the directory. Every instance then waits up to 30 seconds for all the other roles to start, and exits 1 if one does not. A single-role script needs one instance.
+**Roles.** The roles of a script are `host` plus every role named in an `if-role` line ([Participants and roles](#participants-and-roles)). Run one instance per role, including each `non-fm-user-N`, all with the same `--data-dir`, and start `host` first. Every other instance waits up to 30 seconds for the `host` instance to have cleared and set up the directory. Every instance then waits up to 30 seconds for all the other roles to start, and exits 1 if one does not. A single-role script needs one instance.
 
-A non-host config file typically has `host-email` (that participant's address), `host-name`, `data-dir` and `fm-host` (the address of the `host` instance).
+A config file for another role typically has `host-email` (that participant's address), `host-name`, `data-dir` and `fm-host` (the address of the `host` instance). The example files are named for their role: `local_sim_config_host.txt`, `local_sim_config_fm-user-1.txt` and `local_sim_config_non-fm-user-1.txt`. For example, `local_sim_config_non-fm-user-1.txt`:
+```
+host-email=alice@test.com
+host-name=Alice Johnson
+fm-host=phil@test.com
+```
 
-**Delivery.** Every message, whether from `load`, `send`, `reply` or a daemon cycle, is written to the Inbox of each address in `To` (a tagged reply address goes to the mailbox of its untagged address), with its attachments. A message from `load`, `send` or `reply` is also written to the loading instance's own Inbox, which its daemon reads. A sent message is also written to the sender's Sent. One message has one `Message-ID` everywhere and is processed once by each instance.
+**Delivery.** Every message, whether from `load`, `send`, `reply` or a daemon cycle, is written to the Inbox of each address in `To` (a tagged reply address goes to the mailbox of its untagged address), with its attachments. A message that a `host` or `fm-user-N` instance delivers with `load`, `send` or `reply` is also written to that instance's own Inbox, which its daemon reads. A message friendlymail sends is also written to the sender's Sent. A [non-fm-user's messages](#what-a-non-fm-user-does-and-does-not-do) are written to their Sent, and not to their own Inbox. One message has one `Message-ID` everywhere and is processed once by each instance.
 
 **Output layout.**
 ```
@@ -281,7 +349,8 @@ A non-host config file typically has `host-email` (that participant's address), 
 - `.txt`: the headers `From`, `To`, `Subject`, `Date`, `Message-ID`, then `X-friendlymail` (the Quoted-Printable encoded JSON, on one line), `X-Sim-Step`, `Reply-To`, `In-Reply-To`, `References` and `Auto-Submitted`, each if present, a blank line and the plain text body. `From` includes the display name when there is one.
 - `.html`: the HTML part, only when there is one.
 - `.eml`: the same message as a MIME file for mail programs: `multipart/alternative` when there is HTML, else `text/plain`. It has the same headers as the `.txt` file.
-- `.sim-present-<role>` marks a running role. Its form is free.
+- `.sim-present-<role>` marks a running role, for example `.sim-present-non-fm-user-1`. Its form is free.
+- A non-fm-user's mailbox has the same layout: `Inbox` holds what they received and `Sent` what they sent.
 
 **Waiting** polls every 2 seconds. `wait-for-inbound` matches a message in this Inbox with that `X-Sim-Step` that another instance wrote, including one that arrived before the wait began. `wait-for-message` matches any message in this Inbox with that `messageType`.
 
@@ -411,12 +480,12 @@ Feature: Message files and sim scripts
       | placeholder        | result                  |
       | [host]             | Phil L <phil@test.com>  |
       | [host-email]       | <phil@test.com>         |
-      | [non-host-email-1] | alice@test.com          |
-      | [non-host-2]       | Bob Smith <bob@test.com> |
+      | [user-email-1]     | alice@test.com          |
+      | [user-2]           | Bob Smith <bob@test.com> |
 
   Scenario: Steps are numbered per role, ignoring waits and other roles
     Given a script with the lines "start", an if-role block for "host" with one load, "wait-for-message type=invite" and "load accept.txt"
-    When the "non-host-user-1" instance runs it
+    When the "fm-user-1" instance runs it
     Then the message from "accept.txt" carries "X-Sim-Step: 2"
 
   Scenario: A failed step gives a non-zero exit
@@ -438,7 +507,7 @@ Feature: Interactive simulator
     And Drafts is empty
 
   Scenario: A queued file is processed by start
-    Given the simulator user has entered "load sim_messages/create_command_create_account.txt"
+    Given the simulator user has entered "load friendlymail-docs/sim_messages/create_command_create_account.txt"
     When the simulator user enters "start"
     Then the account is created and the reply is sent
 
@@ -472,15 +541,96 @@ Feature: Local simulator
     Then "sim_output/demo/old.txt" no longer exists
 
   Scenario: Multi-participant sims share one data dir
-    Given a sim that names "non-host-user-1" in an if-role line
+    Given a sim that names "fm-user-1" in an if-role line
     When the "host" role is started first
-    And the "non-host-user-1" role is started with the same --data-dir
+    And the "fm-user-1" role is started with the same --data-dir
     Then both roles read and write mailboxes under the same data dir
 
   Scenario: A missing role times out
-    Given a sim that names "non-host-user-1" in an if-role line
+    Given a sim that names "fm-user-1" in an if-role line
     When only the "host" role is started
     Then after 30 seconds it exits with status 1
+
+Feature: Sim roles
+  Scenario Outline: Old and unknown role names are rejected
+    When the simulator is started with "--local --role <role> --data-dir sim_output/demo"
+    Then the exit status is 1
+    And nothing in "sim_output/demo" is deleted or written
+
+    Examples:
+      | role            |
+      | non-host-user-1 |
+      | user-1          |
+      | fm-user-0       |
+      | non-fm-user-21  |
+
+  Scenario: A script with an old role name is rejected
+    Given a script with an if-role block for "non-host-user-1"
+    When the "host" role runs it
+    Then the exit status is 1
+
+  Scenario: One person cannot have both types
+    Given a script with if-role blocks for "fm-user-1" and "non-fm-user-1"
+    When the "host" role runs it
+    Then the exit status is 1
+
+  Scenario: The role type on the command line must match the script
+    Given a script with an if-role block for "non-fm-user-1"
+    When the "fm-user-1" role runs it
+    Then the exit status is 1
+
+  Scenario: An old placeholder fails the step
+    Given a message file containing "[non-host-email-1]"
+    When a script loads it
+    Then nothing is delivered
+    And the exit status is not 0
+
+  Scenario: An old config key is rejected
+    Given a simulator config file with "non-host-email-1=alice@test.com"
+    When a local sim is started with it
+    Then the output names "user-email-1"
+    And the exit status is 1
+
+  Scenario: A non-fm-user needs fm-host
+    Given a "non-fm-user-1" config file without "fm-host"
+    When the "non-fm-user-1" role is started
+    Then the exit status is 1
+
+Feature: Non-fm-user
+  Background:
+    Given the local simulator, with host "phil@test.com" and "non-fm-user-1" at "alice@test.com"
+
+  Scenario: No friendlymail runs for a non-fm-user
+    Given a script whose "non-fm-user-1" block is "start"
+    When the roles are run
+    Then "alice@test.com" has no Welcome Message
+    And friendlymail sends nothing from "alice@test.com"
+
+  Scenario: start counts as a step
+    Given a "non-fm-user-1" block with the lines "start" and "load friendlymail-docs/sim_messages/follow.txt"
+    When the role is run
+    Then the delivered message carries "X-Sim-Step: 2"
+
+  Scenario: A non-fm-user's mail is saved in their Sent folder
+    When "non-fm-user-1" loads a follow message addressed to the host
+    Then it is in the "Sent" folder of "alice@test.com" and the "Inbox" of "phil@test.com"
+    And it is not in the "Inbox" of "alice@test.com"
+    And it has no X-friendlymail header
+
+  Scenario: Invite, follow, post and comment without friendlymail
+    Given the script "adduser_send_invite_create_post.sim"
+    When the "host" and "non-fm-user-1" roles are run
+    Then both exit with status 0
+    And "alice@test.com" receives the invitation, the "You are now following" reply and the new post notification
+    And "alice@test.com" receives no Welcome Message and no adduser reply
+    And her "$ follow" carries "X-Sim-Step: 1" and her reply "X-Sim-Step: 2"
+    And "phil@test.com" receives a new follower notification and a new comment notification
+    And the "Sent" folder of "alice@test.com" holds her follow message and her reply
+
+  Scenario: A command sent to a non-fm-user gets no answer
+    When "phil@test.com" sends "$ follow alice@test.com"
+    Then "alice@test.com" receives the message "$ follow"
+    And nothing is sent back to "phil@test.com" from "alice@test.com"
 
 Feature: Reply command
   Scenario: A follower replies to the latest notification
@@ -583,6 +733,10 @@ Feature: Purge
 ```
 
 ## Decisions
+- **Sim role names (user decision)**: unless a user is designated as host, they are assumed to be a non-host user. `non-host-user-1` becomes `fm-user-1` or `non-fm-user-1`. A non-fm-user is a user who does not run friendlymail.
+- **Alice in the post and comment sim (user decision)**: in `adduser_send_invite_create_post.sim` Alice is `non-fm-user-1` (`alice@test.com`). She does not run friendlymail, so she has no Welcome Message and no `$ adduser`: she receives the invitation, sends `$ follow`, receives the post notification and replies to it.
+- **Accept-invite sim (user decision)**: in `accept_invite.sim` Alice is `fm-user-1`. She runs friendlymail and `$ adduser` there, so the samples cover both kinds of non-host user.
+- **Sim role rules (confirmed by the user)**: `fm-user-N` and `non-fm-user-N` are the same person, and one script cannot use both for one N; the placeholders and config keys are `[user-N]`, `[user-name-N]`, `[user-email-N]`, `user-email-N` and `user-name-N`, and the old names are errors; `start` does nothing for a non-fm-user but counts as a step; a non-fm-user's sent mail is saved in their `Sent`, while mail a `host` or `fm-user-N` script sends by hand is not; a bad or mismatched role name, or a `non-fm-user-N` without `fm-host`, exits 1 before anything is deleted.
 - **Purge confirmation (user decision)**: purge asks before deleting. There is no option to skip the question.
 - **Purge scope**: only friendlymail messages (X-friendlymail header, Fm/fm/📻/"Fm Like"/"Fm Comment" subjects, or replies to friendlymail messages), in all folders, received on or after 2026-04-01. Source: purge-friendlymail.ts and FRIENDLYMAIL_EPOCH in src/constants.ts.
 - **This document is the reference** for flags, config keys and formats; comments in the code are not. Where the two differ, see the known gaps.
@@ -591,6 +745,7 @@ Feature: Purge
 
 ## Known gaps vs. implementation
 Found by reading the code; none was run.
+- The simulators accept only `host` and `non-host-user-N`, and use `[non-host-…]` placeholders and `non-host-…` config keys. There is no `fm-user-N` or `non-fm-user-N`, and every instance runs a friendlymail daemon.
 - purge-friendlymail.ts deletes without asking.
 - Purge does not find a `📻` message that has no X-friendlymail header: it only searches for subjects containing "Fm".
 - Purge has no count of different messages; its total counts the copies in each folder.

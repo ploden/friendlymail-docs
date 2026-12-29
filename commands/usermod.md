@@ -2,7 +2,7 @@
 
 Part of the [command messages](README.md) requirements. See [general requirements for all commands](README.md) for the rules that apply to every command reply (the `$` prefix, case-sensitivity, permission precedence, reply addressing, footer and X-friendlymail header).
 
-The usermod command with the --profile-pic parameter is used to add a profile pic for the host user. It can only be used by the host and requires a friendlymail user account. If the usermod command with the --profile-pic parameter message includes an attachment with a photo, then the photo is resized to 128px by 128px and used as the profile pic for the host user in HTML messages. "HTML messages" means every HTML message that shows the host user's avatar: new post notifications, new comment notifications and the usermod reply itself. The reply names the stored attachment's filename. If the message has no photo attachment, nothing is changed and the reply is "usermod: Fatal: a photo attachment is required." A non-host sender gets "usermod: Permission denied". With no user account the reply is the standard account-required fatal.
+The usermod command with the --profile-pic parameter is used to add a profile pic for the host user. It can only be used by the host and requires a friendlymail user account. If the usermod command with the --profile-pic parameter message includes an attachment with a photo, then the photo is resized to 128px by 128px and used as the profile pic for the host user in HTML messages. "HTML messages" means every HTML message that shows the host user's avatar: new post notifications, comment notifications, invitations (whether or not the host has posted), the "added you as a follower" message and the usermod reply itself. The reply names the stored attachment's filename. If the message has no photo attachment, nothing is changed and the reply is "usermod: Fatal: a photo attachment is required." A non-host sender gets "usermod: Permission denied". With no user account the reply is the standard account-required fatal.
 
 Example message containing the usermod command (host is phil@test.com):
 ```
@@ -130,6 +130,9 @@ Feature: usermod --profile-pic command
       | message type                |
       | new post notification       |
       | new comment notification    |
+      | invitation, host has posted |
+      | invitation, no posts        |
+      | added as a follower message |
       | usermod reply               |
 
   Scenario: usermod without a photo attachment changes nothing

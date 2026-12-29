@@ -4,8 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Welcome to friendlymail!</title>
+  <!-- Logo size fallbacks for clients without CSS min(); the logo is intact without them. -->
+  <style>
+    @media only screen and (min-width: 600px) { .fm-logo { font-size: 11px !important; } }
+  </style>
+  <!--[if mso]><style> .fm-logo { font-size: 11px !important; } </style><![endif]-->
 </head>
-<body style="margin:0;padding:0;background-color:#0a0a0a;">
+<body style="margin:0;padding:0;background-color:#0a0a0a;-webkit-text-size-adjust:100%;text-size-adjust:100%;">
 
   <!-- Outer wrapper -->
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
@@ -15,7 +20,7 @@
 
         <!-- Terminal window -->
         <table role="presentation" cellspacing="0" cellpadding="0" border="0"
-               style="width:100%;max-width:600px;background-color:#0d1117;border-radius:10px;border:1px solid #30363d;">
+               style="width:100%;max-width:600px;table-layout:fixed;background-color:#0d1117;border-radius:10px;border:1px solid #30363d;">
 
           <!-- Title bar -->
           <tr>
@@ -41,9 +46,10 @@
           <tr>
             <td style="padding:28px 28px 24px 28px;">
 
-              <!-- ASCII art logo — 62 chars wide; scales down on narrow viewports -->
+              <!-- ASCII art logo, 58 characters wide. It scales with the viewport: 82px of it is padding and border around
+                   the logo, and 36 allows for 58 characters of 0.6em each. 6px fits a 320px screen where min() is unsupported. -->
               <div style="overflow-x:auto;margin:0 0 18px 0;">
-                <pre style="color:#39d353;font-family:'Courier New',Courier,monospace;font-size:11px;font-weight:bold;line-height:1.45;margin:0;white-space:pre;">   __      _                _ _                       _ _
+                <pre class="fm-logo" style="color:#39d353;font-family:'Courier New',Courier,monospace;font-size:6px;font-size:min(11px, calc((100vw - 82px) / 36));font-weight:bold;line-height:1.45;margin:0;white-space:pre;">   __      _                _ _                       _ _
   / _|    (_)              | | |                     (_) |
  | |_ _ __ _  ___ _ __   __| | |_   _ _ __ ___   __ _ _| |
  |  _| '__| |/ _ \ '_ \ / _` | | | | | '_ ` _ \ / _` | | |

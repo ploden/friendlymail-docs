@@ -1,0 +1,5 @@
+From: [host]
+To: [host]
+Subject: Fm
+
+$ invite [user-email-1]

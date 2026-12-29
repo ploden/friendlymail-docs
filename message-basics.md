@@ -79,7 +79,7 @@ A reply whose body, after quoted text and signatures are removed, begins with "$
 - A comment made by reply follows every rule for comments: followers and the host only, auto-follow, the same notifications, and it takes a refId like any comment (see [create-messages.md](create-messages.md)).
 - A command run by reply follows every rule for commands, including who may use it.
 - **Unknown "$" text** in a reply to a post or comment notification, such as "$5 for lunch", gets the [command not found](commands/command-not-found.md) reply when the sender is the host or a follower, so that they know it was not published. Other senders are ignored. In replies to other messages the usual command rules apply.
-- A tagged reply names its post by the token; a reply recognised by In-Reply-To takes `replyPost` from the sent copy. Neither uses the refId, so a reply stays on the right post after a deletion [renumbers refIds](create-messages.md#renumbering-after-a-deletion). A reply to a comment notification comments on the post, not on the comment.
+- A tagged reply names its post by the token; a reply recognised by In-Reply-To takes `replyPost` from the sent copy. Neither uses the refId. A reply to a comment notification comments on the post, not on the comment.
 - If that post has been deleted, a comment is dropped as a comment with an unknown refId is: nothing stored, no notification, no reply. A "$" command still runs if the reply is recognised by In-Reply-To; a tag for a deleted post is not recognised.
 
 ### Tagged reply addresses
@@ -129,7 +129,7 @@ Any other host, including another custom domain (also one hosted by Microsoft 36
 ### When the sent copy is deleted
 A tagged reply does not depend on the sent copy. A reply recognised only by In-Reply-To does: tags were off, the mail program did not use Reply-To, or no Reply-To fitted. Because state is [re-derived from the mailbox](#storage-the-mailbox-is-the-only-storage), deleting the sent copy means:
 - **Tagged replies keep counting.** A comment stays while its post exists, and a "$" command stays in effect.
-- **Replies recognised only by In-Reply-To stop counting.** Their comments disappear from threads, a follow they created ends, a command they ran is undone, and [later refIds are renumbered](create-messages.md#renumbering-after-a-deletion).
+- **Replies recognised only by In-Reply-To stop counting.** Their comments disappear from threads, a follow they created ends, and a command they ran is undone.
 - friendlymail sends the deleted message again. It has a new Message-ID and the same tagged address. The old Message-ID stays dead.
 - In-Reply-To is compared with the Message-ID of every remaining copy.
 
@@ -239,10 +239,10 @@ A message is deleted when it is no longer in any of the three folders that count
 | `$ block` | The block is undone, along with its effects. Messages the address sent while blocked are treated as if it had never been blocked, so replies and notifications for them can be sent late. |
 | `$ unblock` | The address is blocked again. |
 | `$ usermod --profile-pic` | The profile pic reverts to the previous one, or none. |
-| A post | It is gone from invitation previews, post lists and threads. Every later post and comment is renumbered, so refIds carried by links, likes, comments and post follows, including ones already made, can point to a different item or to none (see [Renumbering after a deletion](create-messages.md#renumbering-after-a-deletion)). |
-| A comment | It is gone from threads, and a post follow it created ends. Every later post and comment is renumbered, with the same effect as deleting a post. |
+| A post | It is gone from invitation previews, post lists and threads. Likes, comments and post follows that name it are dropped. Other posts and comments keep their refIds (see [refIds do not change](create-messages.md#refids-do-not-change)). |
+| A comment | It is gone from threads, and a post follow it created ends. Likes and comments that name it are dropped. Other posts and comments keep their refIds. |
 | A remote host's confirmation of `$ follow <address>` | The host is no longer recorded as following that address. |
-| A message friendlymail sent | The record that it was sent is gone. If the message that caused it is still there, friendlymail sends it again. This includes the welcome message. [Replies recognised only by In-Reply-To](#when-the-sent-copy-is-deleted) stop counting: their comments, follows and commands are undone. Tagged replies keep counting. |
+| A message friendlymail sent | The record that it was sent is gone. If it was the last notification about a post or comment, so is the [record of its refId](create-messages.md#refids-do-not-change). If the message that caused it is still there, friendlymail sends it again. This includes the welcome message. [Replies recognised only by In-Reply-To](#when-the-sent-copy-is-deleted) stop counting: their comments, follows and commands are undone. Tagged replies keep counting. |
 | A [reply](#replies) | Whatever it established is removed, as for any comment or command. |
 
 Deleting all friendlymail mail, for example with the [purge tool](simulator-and-tools.md#purge), resets the network: no account, followers, blocks or posts remain.
@@ -593,7 +593,7 @@ Feature: Replies
     Then "thanks all" is a comment on "hello, world"
     And no new post is added
 
-  Scenario: A reply stays on its post after renumbering
+  Scenario: A reply stays on its post after another post is deleted
     Given an earlier post has been deleted
     When "kath@test.com" replies "still here" to N
     Then "still here" is a comment on "hello, world"

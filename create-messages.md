@@ -15,20 +15,21 @@ Rules:
 - If the host has no friendlymail user account, the message is not a post and the host receives a command not found reply (see [commands/README.md](commands/README.md)).
 - Free text from a non-host sender, and messages with any other subject, are ignored (no reply, no post), except that a [reply](message-basics.md#replies) can be a comment or a command. A reply never creates a post.
 - Posts are identified by a reference id (refId) of the form `<2-digit year><hex counter>` (for example "261" for the first item in 2026, "26C8" for the 200th). The counter is 1-based and is shared by posts and comments, in the [order the mail server received them](message-basics.md#message-order). The refId appears in the Like and Comment links of notifications.
-- refIds are not permanent. They are counted from the posts and comments in the mailbox at the time it is read, so deleting a post or comment renumbers every later one (see [Renumbering after a deletion](#renumbering-after-a-deletion)).
+- Once friendlymail has sent a notification about a post or comment, its refId does not change, and it is not given to another item after a deletion (see [refIds do not change](#refids-do-not-change)).
 
-### Renumbering after a deletion
-friendlymail does not preserve or recover earlier refIds. Every refId carried by a message is matched against the current numbering, so after a deletion it can name a different item, or none:
-- A Like, Comment or Unfollow post link in email already delivered, and a refId a user noted down, can act on a different post or comment. If it matches nothing, the unknown-refId rules apply.
-- **Likes, comments and post follows that were already made move too.** Their subjects and commands still carry the old refId, and state is derived again from those messages. A like or comment can attach to a different item, or be dropped because its refId now matches nothing. A `$ follow --post`, `$ unfollow --post` or auto-follow can apply to a different post, so a follower can receive comments on a post they never followed and stop receiving those on one they did.
-- A later post or comment can take the refId that the newest one had before it was deleted, and then receives the likes, comments and follows that named it.
+### refIds do not change
+Deleting a post or comment does not renumber the others. A Like, Comment or Unfollow post link, a like, a comment and a post follow always mean the item they named when they were made, or nothing if it has been deleted.
 
-Email already sent is not changed, and a notification or reply already sent is not sent again: both are identified by the message that caused them, not by refId. A confirmation such as "You are now following post 262" can therefore no longer describe what is in force.
+friendlymail keeps no store of its own, so it reads the refIds back from the messages it sent. A **record** is a new post, new comment or followed post comment notification that [this host's friendlymail sent](message-basics.md#recognising-a-reply); its `postData` holds the item's `id` (Message-ID), `refId` and `createdAt` (receipt time). On every read of the mailbox:
+1. An item with a record has the recorded refId. If its records disagree, the earliest sent one counts. A record whose refId is malformed is ignored.
+2. A deleted item that still has a record keeps its place in the message order and its refId. It is not a post or comment any more: a refId that names it matches nothing.
+3. An item without a record is numbered in [message order](message-basics.md#message-order): one more than the item before it, counting deleted items that have records, or 1 if it is the first of its year. If that refId belongs to another item, it takes one more than the highest refId of the year.
 
-New email can go out, about messages that may be old. Under the notification rules, a notification is now due wherever the new numbering calls for one that was never sent:
-- A comment that moved to another post is due to the followers of that post.
-- A post follow that moved can make its follower due notifications for comments that others made on the new post after the follow.
-- A like or comment that matched nothing when it arrived, and now matches a later item, is due its notifications.
+Every post has a record once its notification has been sent, because the host gets a copy. Two kinds of item never have one: a dropped comment, and a comment by the host on a post with no followers. Their refIds can change after a deletion, and can be used again if they are deleted. That moves nothing, because nobody has been sent a link with such a refId.
+
+- **A refId matches only an item received before the message that carries it**, in message order. This applies to likes, comments, `$ follow --post` and `$ unfollow --post`. So an unknown refId never matches a post made later.
+- **When a refId matches nothing** because its item was deleted, the unknown-refId rules apply. A like or comment on a deleted item is dropped, and a follow of a deleted post ends. A dropped comment keeps its number.
+- **Limit.** The records are part of the mailbox. If the notifications about an item are deleted too, its number is no longer known. A deleted item then leaves no trace, and an item that is still there is numbered by rule 3 and can get a different refId.
 
 ### Create Post Message
 Example. The friendlymail user is attached to the host phil@test.com, and the new content is a post containing the text "hello, world".
@@ -289,14 +290,58 @@ Feature: Create like and comment
     When "kath@test.com" sends a message with subject "Fm Comment 💬:261" and body "and another thing" to "phil@test.com"
     Then "kath@test.com" follows post "261" once
 
-  Scenario: Deleting a post renumbers the later ones
+  Scenario: Deleting a post does not renumber the later ones
     Given "phil@test.com" has a second post "lunch?" with refId "262"
     When the "hello, world" post message is deleted
     And friendlymail reads the mailbox again
-    Then the post "lunch?" has refId "261"
+    Then the post "lunch?" has refId "262"
+    And friendlymail sends no notification and no reply
+    When "kath@test.com" sends a message with subject "Fm Like ❤️:262" and body "❤️" to "phil@test.com"
+    Then the like is recorded on "lunch?"
+
+  Scenario: A comment stays on its post after another post is deleted
+    Given "phil@test.com" has the posts "one", "two" and "three" with refIds "261", "262" and "263"
+    And "dave@test.com" follows post "263"
+    And "kath@test.com" has commented "about two" on "262"
+    When the "one" post message is deleted
+    And friendlymail reads the mailbox again
+    Then "about two" is a comment on "two"
+    And "dave@test.com" follows the post "three"
+    And friendlymail sends no notification and no reply
+
+  Scenario: The refId of a deleted post is not used again
+    Given "phil@test.com" has a second post "lunch?" with refId "262"
+    When the "lunch?" post message is deleted
+    And "phil@test.com" posts "dinner?"
+    Then the post "dinner?" has refId "263"
     When "kath@test.com" sends a message with subject "Fm Like ❤️:262" and body "❤️" to "phil@test.com"
     Then no like is recorded
+
+  Scenario: refIds are the same after a restart
+    Given the "hello, world" post message has been deleted and "lunch?" has refId "262"
+    When friendlymail restarts with the same mailbox
+    Then the post "lunch?" has refId "262"
     And friendlymail sends no notification and no reply
+
+  Scenario: Likes, comments and follows of a deleted post are dropped
+    Given "kath@test.com" has liked, commented on and followed post "261"
+    When the "hello, world" post message is deleted
+    And friendlymail reads the mailbox again
+    Then no like, comment or post follow by "kath@test.com" is recorded
+    And friendlymail sends no notification and no reply
+
+  Scenario Outline: A refId does not match a post received later
+    Given "phil@test.com" has only the post "hello, world" with refId "261"
+    And "kath@test.com" has sent a message with subject "<subject>" and body "<body>" to "phil@test.com"
+    When "phil@test.com" sends further posts until one has refId "263"
+    Then no like, comment or post follow by "kath@test.com" is recorded
+    And friendlymail sends no like or comment notification
+
+    Examples:
+      | subject            | body                |
+      | Fm Like ❤️:263     | ❤️                  |
+      | Fm Comment 💬:263  | too early           |
+      | Fm                 | $ follow --post 263 |
 
   Scenario: Like with no posts at all is ignored
     Given "phil@test.com" has no posts
@@ -305,7 +350,8 @@ Feature: Create like and comment
 ```
 
 ## Decisions
-- **refIds are renumbered after a deletion (user decision)**: refIds are counted from the posts and comments currently in the mailbox, in server receipt order, so deleting one renumbers every later one. friendlymail does not preserve or recover earlier refIds.
+- **refIds do not change after a deletion (user decision)**: the refId of an item is read back from the notifications already sent about it, and the refId of a deleted item is not used again. This replaces the earlier decision to renumber, under which a comment, like or follow could move to a different post.
+- **A refId matches only earlier items (user decision)**: a refId matches only a post or comment received before the message that carries it.
 - **Like message format**: subject `Fm Like ❤️:<refId>`, body "❤️", followers and the host only. Why: `processMessage` in src/MessageProcessor.impl.ts and the like/comment links in notifications.
 - **Comment message format**: subject `Fm Comment 💬:<refId>`, body is the comment text, followers and the host only. Why: same.
 - **Like/comment id**: the id in the links is the refId (`<2-digit year><hex counter>`), not a base64 Message-Id as the README stated. Why: tests/scenarios/refId_and_postData and `_generateRefId`.
@@ -336,7 +382,4 @@ Feature: Create like and comment
 - Post following is not implemented: there is no per-post follow state, no auto-follow on comment, no `follow --post`/`follow --posts`/`unfollow --post` commands and no comment notification to post followers (`createCommentNotification` in src/MessageProcessor.impl.ts notifies the host only).
 
 ## Open questions — needs user decision
-These follow from accepting [renumbering](#renumbering-after-a-deletion). Nothing below is a requirement yet.
-- **May a refId match an item received after the message that carries it?** As written, yes. With posts 261 and 262 and a comment on 262 (the comment is 263), deleting post 261 makes the comment 262, so it now points at itself. Recommended: a refId matches only an item received before that message. This also stops an old unknown refId from matching a post made later.
-- **Should a comment that moved to another post notify that post's followers?** As the rules stand, yes, long after it was written. Recommended: notify only when the comment is first received.
-- **Does a dropped comment take a number?** Recommended: yes, every comment message received from a follower or the host takes one, so that a comment being dropped does not renumber the items after it again. The implementation counts every "Fm Comment" message.
+- **Does a dropped comment take a number?** Assumed yes: every comment message received from a follower or the host takes one, whether or not its refId matches.

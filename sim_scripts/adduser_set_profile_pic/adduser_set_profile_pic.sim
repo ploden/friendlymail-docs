@@ -1,0 +1,5 @@
+# Create the account, set the profile pic and post a photo.
+start
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+load friendlymail-docs/sim_messages/set_profile_pic.txt
+load friendlymail-docs/sim_messages/create_post_with_photo.txt

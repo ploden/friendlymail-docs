@@ -1,0 +1,15 @@
+# Run one instance for the host and one for fm-user-1 with the same --data-dir.
+if-role host
+start
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+load friendlymail-docs/sim_messages/invite.txt
+wait-for-inbound step=3
+start
+end-role
+
+if-role fm-user-1
+start
+load friendlymail-docs/sim_messages/fm_user_create_account.txt
+wait-for-message type=invite
+load friendlymail-docs/sim_messages/follow.txt
+end-role

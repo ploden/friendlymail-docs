@@ -1,0 +1,6 @@
+From: [host]
+To: [host]
+Subject: Fm
+Attachment: ../images/linus.jpeg
+
+$ usermod --profile-pic

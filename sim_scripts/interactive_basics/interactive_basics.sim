@@ -1,0 +1,8 @@
+# For the interactive simulator: npm run process -- --host-email phil@test.com --host-name "Phil L" --script <this file>
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+start
+load friendlymail-docs/sim_messages/invite_addfollower.txt
+load friendlymail-docs/sim_messages/create_post.txt
+reply friendlymail-docs/sim_messages/reply_comment.txt type=new_post_notification
+show --drafts
+q

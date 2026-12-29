@@ -1,0 +1,4 @@
+# Welcome message, then help.
+start
+load friendlymail-docs/sim_messages/help.txt
+load friendlymail-docs/sim_messages/help_adduser.txt

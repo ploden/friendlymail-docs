@@ -65,8 +65,9 @@ friendlymail, an open-source, email-based, alternative social network
 The invitation must also be sent with an HTML part (see [HTML Parts for All Messages](message-basics.md)) containing the same text, with "Follow Phil L" as a link to the mailto above.
 
 **Latest post preview.** So the invitee can see what they would be following, the invitation includes the host's most recent post (the post created last), shown after the follow link and before the footer, in the order author (name and address), post text, date and time:
-- The preview shows the post's full text (no truncation), the date and time it was posted, and the photo if the post has one. A photo-only post shows the photo (plain text: the line "[Photo attached]") and no text; the photo is attached to the invitation. The HTML part additionally shows the host's avatar, as in a post notification, but without Like and Comment links: the invitee is not a follower yet and cannot like or comment.
+- The preview shows the post's full text (no truncation), the date and time it was posted, and the photo if the post has one. A photo-only post shows the photo (plain text: the line "[Photo attached]") and no text; the photo is attached to the invitation. The preview has no Like and Comment links: the invitee is not a follower yet and cannot like or comment.
 - Only the single latest post is shown, never older posts, comments or likes.
+- The HTML part of every invitation, with or without a preview, shows the host's avatar with the host's name and address, as in a post notification: the profile pic if one is set (see [usermod](commands/usermod.md)), otherwise the host's initial.
 - If the host has not created any posts, the invitation has no preview; the rest of the invitation is unchanged. Rendered example: [html/followers-and-invites/invite-message-no-posts.html](html/followers-and-invites/invite-message-no-posts.html) ([desktop](images/followers-and-invites/invite-message-no-posts-desktop.png), [iPhone](images/followers-and-invites/invite-message-no-posts-mobile.png)).
 - The preview is part of the invitation sent by `$ invite` only. The "added you as a follower" message sent by `$ invite --addfollower` (below) does not include it.
 - The plain text and HTML parts carry the same information (see [HTML Parts for All Messages](message-basics.md)).
@@ -1552,8 +1553,8 @@ Feature: follow command (invited and non-invited requesters)
     And a friendlymail user exists for "phil@test.com"
     And the footer text is "friendlymail, an open-source, email-based, alternative social network"
 
-  Scenario Outline: A follow from an invited address is accepted automatically
-    Given "phil@test.com" has sent "<invite command>"
+  Scenario: A follow from an invited address is accepted automatically
+    Given "phil@test.com" has sent "$ invite kath@test.com"
     When "kath@test.com" sends a message with subject "Fm" and body "$ follow" to "phil@test.com"
     Then "kath@test.com" is a follower of "phil@test.com"
     And friendlymail sends a reply from "friendlymail <phil@test.com>" to "Kath L <kath@test.com>"
@@ -1564,10 +1565,12 @@ Feature: follow command (invited and non-invited requesters)
     And the reply has an HTML part containing "$ follow", "follow: You are now following phil@test.com." and the footer
     And "phil@test.com" receives a New Follower notification for "Kath L"
 
-    Examples:
-      | invite command                       |
-      | $ invite kath@test.com               |
-      | $ invite --addfollower kath@test.com |
+  Scenario: A follow from an address added with --addfollower sends only the reply
+    Given "phil@test.com" has sent "$ invite --addfollower kath@test.com"
+    When "kath@test.com" sends a message with subject "Fm" and body "$ follow" to "phil@test.com"
+    Then "kath@test.com" is a follower of "phil@test.com"
+    And the reply body contains "follow: You are now following phil@test.com."
+    And no New Follower notification is sent to "phil@test.com"
 
   Scenario: The invited check is case-insensitive
     Given "phil@test.com" has sent "$ invite Kath@Test.com"
