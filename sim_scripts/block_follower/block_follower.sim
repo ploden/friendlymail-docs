@@ -1,0 +1,33 @@
+# Block someone: the host blocks Bob, who then tries to comment and to follow again.
+# Run host, fm-user-1 and non-fm-user-2 with the same --data-dir.
+# The host's "Hello" mail to Bob after the block only tells the sim that the block is in place.
+# Expected: the host is notified of Bob's first comment only, and gets no follow request. Bob hears nothing
+# after the block: no notice, no reply and not the second post. Alice receives both posts.
+if-role host
+start
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+load friendlymail-docs/sim_messages/invite_addfollower.txt
+load friendlymail-docs/sim_messages/invite_addfollower_user_2.txt
+load friendlymail-docs/sim_messages/create_post.txt
+wait-for-inbound step=1
+start
+load friendlymail-docs/sim_messages/block_user_2.txt
+send "mailto:bob@test.com?subject=Hello&body=See%20you%20around."
+wait-for-inbound step=3
+start
+load friendlymail-docs/sim_messages/create_post_second.txt
+end-role
+
+if-role fm-user-1
+start
+load friendlymail-docs/sim_messages/fm_user_create_account.txt
+wait-for-message type=new_post_notification
+end-role
+
+if-role non-fm-user-2
+wait-for-message type=new_post_notification
+reply friendlymail-docs/sim_messages/reply_comment_user_2.txt type=new_post_notification
+wait-for-inbound step=8
+reply friendlymail-docs/sim_messages/reply_comment_user_2.txt type=new_post_notification
+load friendlymail-docs/sim_messages/follow_user_2.txt
+end-role

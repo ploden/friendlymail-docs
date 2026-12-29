@@ -1,0 +1,5 @@
+From: [host]
+To: [host]
+Subject: Fm
+
+$ follow --decline [user-email-2]

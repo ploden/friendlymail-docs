@@ -1,0 +1,26 @@
+# See who follows: a follower and a stranger both ask for the host's follower list.
+# Run host, fm-user-1 (a follower) and non-fm-user-2 (not a follower) with the same --data-dir.
+# Expected: Alice gets "Phil L has 1 follower:" listing her. Bob gets "follow: Permission denied".
+if-role host
+start
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+load friendlymail-docs/sim_messages/invite_addfollower.txt
+send "mailto:bob@test.com?subject=Hello&body=Are%20you%20on%20friendlymail%3F"
+wait-for-inbound step=1
+wait-for-inbound step=3
+start
+end-role
+
+if-role fm-user-1
+start
+load friendlymail-docs/sim_messages/fm_user_create_account.txt
+wait-for-message type=invite
+load friendlymail-docs/sim_messages/follow_show.txt
+wait-for-message type=follow_response
+end-role
+
+if-role non-fm-user-2
+wait-for-inbound step=4
+load friendlymail-docs/sim_messages/follow_show_user_2.txt
+wait-for-message type=follow_response
+end-role

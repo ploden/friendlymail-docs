@@ -22,7 +22,7 @@ Requirements for friendlymail, split by area. Each document contains the prose r
 | [simulator-and-tools.md](simulator-and-tools.md) | Interactive, live and local simulators, config, message and sim script formats, daemon, purge tool and utilities. |
 
 ## Sample sims
-[`sim_scripts/`](sim_scripts/) holds the sample sim scripts and [`sim_messages/`](sim_messages/) the message files they load. The formats are described in [simulator-and-tools.md](simulator-and-tools.md#sim-scripts). Run them from the project root of the code: the scripts name their message files as `friendlymail-docs/sim_messages/<file>`, so this folder must have that name there. Their output goes to `sim_output/` in the project root, not into this folder.
+[`sim_scripts/`](sim_scripts/) holds the sample sim scripts and [`sim_messages/`](sim_messages/) the message files they load. [sim_scripts/README.md](sim_scripts/README.md) says what each sim shows and how to run it. The scripts name their message files as `friendlymail-docs/sim_messages/<file>`, so this folder must have that name in the project that runs them.
 
 ## Message templates
 [`templates/`](templates/README.md) holds the HTML and plain-text message templates (`html/`, `text/` and their partials), shared values (`defaults.json`) and the template engine (`render.js`). See [templates/README.md](templates/README.md) for details, including which templates the application uses.

@@ -1,0 +1,29 @@
+# A conversation in the comments: two followers comment on a post, then the host answers.
+# Run host, fm-user-1 and non-fm-user-2 with the same --data-dir.
+# Alice comments by replying, then mails Bob, so that Bob comments second.
+# Expected: the host is notified of both comments. Alice is notified of Bob's comment and of the host's answer.
+# Bob is notified of the host's answer only, not of Alice's earlier comment.
+if-role host
+start
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+load friendlymail-docs/sim_messages/invite_addfollower.txt
+load friendlymail-docs/sim_messages/invite_addfollower_user_2.txt
+load friendlymail-docs/sim_messages/create_post.txt
+wait-for-inbound step=1
+start
+reply friendlymail-docs/sim_messages/reply_comment_host.txt type=new_comment_notification
+end-role
+
+if-role fm-user-1
+start
+load friendlymail-docs/sim_messages/fm_user_create_account.txt
+wait-for-message type=new_post_notification
+reply friendlymail-docs/sim_messages/reply_comment.txt type=new_post_notification
+load friendlymail-docs/sim_messages/tell_user_2_about_comment.txt
+end-role
+
+if-role non-fm-user-2
+wait-for-inbound step=4
+wait-for-message type=new_post_notification
+reply friendlymail-docs/sim_messages/reply_comment_user_2.txt type=new_post_notification
+end-role

@@ -1,0 +1,26 @@
+# Like a post: one of two followers likes the host's post.
+# Run host, non-fm-user-1 and fm-user-2 with the same --data-dir.
+# Expected: the host is notified that Alice liked the post. Alice gets no reply, and Bob is told nothing about the like.
+# YEAR DEPENDENT: a like names the post by refId, and no placeholder or command supplies it. like_post_261.txt
+# holds 261, the first post of 2026. In another year the like is dropped, and the host's last wait times out.
+if-role host
+start
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+load friendlymail-docs/sim_messages/invite_addfollower.txt
+load friendlymail-docs/sim_messages/invite_addfollower_user_2.txt
+load friendlymail-docs/sim_messages/create_post.txt
+wait-for-inbound step=1
+start
+wait-for-message type=new_like_notification
+end-role
+
+if-role non-fm-user-1
+wait-for-message type=new_post_notification
+load friendlymail-docs/sim_messages/like_post_261.txt
+end-role
+
+if-role fm-user-2
+start
+load friendlymail-docs/sim_messages/fm_user_2_create_account.txt
+wait-for-message type=new_post_notification
+end-role

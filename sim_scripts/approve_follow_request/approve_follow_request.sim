@@ -1,0 +1,22 @@
+# Approve a follow request: Alice asks to follow without an invitation, and the host approves.
+# Run host and fm-user-1 with the same --data-dir.
+# Expected: Alice gets "A follow request has been sent", the host gets a follow request notification, and after
+# approval Alice gets "accepted your follow request" and then the next post.
+if-role host
+start
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+send "mailto:alice@test.com?subject=Hello&body=Are%20you%20on%20friendlymail%3F"
+wait-for-inbound step=3
+start
+load friendlymail-docs/sim_messages/approve_follow_request.txt
+load friendlymail-docs/sim_messages/create_post.txt
+end-role
+
+if-role fm-user-1
+start
+load friendlymail-docs/sim_messages/fm_user_create_account.txt
+wait-for-inbound step=3
+load friendlymail-docs/sim_messages/follow.txt
+wait-for-message type=now_following_notification
+wait-for-message type=new_post_notification
+end-role

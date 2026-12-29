@@ -1,0 +1,24 @@
+# Share a photo: the host posts a photo with a caption to two followers, and one comments on it.
+# Run host, fm-user-1 and non-fm-user-2 with the same --data-dir.
+# Expected: Alice and Bob each receive the post with the photo. Alice replies, and only the host is notified
+# of her comment; Bob, who does not follow the post, is not.
+if-role host
+start
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+load friendlymail-docs/sim_messages/invite_addfollower.txt
+load friendlymail-docs/sim_messages/invite_addfollower_user_2.txt
+load friendlymail-docs/sim_messages/create_post_with_photo.txt
+wait-for-inbound step=3
+start
+end-role
+
+if-role fm-user-1
+start
+load friendlymail-docs/sim_messages/fm_user_create_account.txt
+wait-for-message type=new_post_notification
+reply friendlymail-docs/sim_messages/reply_comment.txt type=new_post_notification
+end-role
+
+if-role non-fm-user-2
+wait-for-message type=new_post_notification
+end-role

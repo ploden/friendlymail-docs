@@ -1,0 +1,29 @@
+# Two friends follow each other, each running friendlymail.
+# Run host and fm-user-1 with the same --data-dir.
+# Alice accepts the host's invitation. The host then follows Alice with "follow <address>", which she approves.
+# The host's "Hello" mail only tells Alice's side of the sim that the request has been sent.
+# Expected: each is a follower of the other, Alice receives the host's post and the host receives Alice's.
+if-role host
+start
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+load friendlymail-docs/sim_messages/invite.txt
+wait-for-inbound step=3
+start
+load friendlymail-docs/sim_messages/follow_address_user_1.txt
+send "mailto:alice@test.com?subject=Hello&body=I%20sent%20you%20a%20follow%20request."
+wait-for-message type=now_following_notification
+start
+load friendlymail-docs/sim_messages/create_post.txt
+end-role
+
+if-role fm-user-1
+start
+load friendlymail-docs/sim_messages/fm_user_create_account.txt
+wait-for-message type=invite
+load friendlymail-docs/sim_messages/follow.txt
+wait-for-inbound step=6
+start
+load friendlymail-docs/sim_messages/approve_host_follow_request.txt
+wait-for-message type=new_post_notification
+load friendlymail-docs/sim_messages/create_post_user_1.txt
+end-role

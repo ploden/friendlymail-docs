@@ -1,0 +1,15 @@
+# Add a follower directly: the host adds Alice with "invite --addfollower", then posts.
+# Run host and non-fm-user-1 with the same --data-dir.
+# Expected: Alice does nothing, and receives "has added you as a follower" and then the new post notification.
+# The host gets no new follower notification. Alice gets no Welcome Message.
+if-role host
+start
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+load friendlymail-docs/sim_messages/invite_addfollower.txt
+load friendlymail-docs/sim_messages/create_post.txt
+end-role
+
+if-role non-fm-user-1
+wait-for-message type=invite
+wait-for-message type=new_post_notification
+end-role

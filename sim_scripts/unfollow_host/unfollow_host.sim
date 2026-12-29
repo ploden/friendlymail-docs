@@ -1,0 +1,26 @@
+# Unfollow: one of two followers stops following between two posts.
+# Run host, fm-user-1 and non-fm-user-2 with the same --data-dir.
+# Expected: Alice receives the first post and "You are no longer following", but not the second post.
+# Bob receives both posts.
+if-role host
+start
+load friendlymail-docs/sim_messages/create_command_create_account.txt
+load friendlymail-docs/sim_messages/invite_addfollower.txt
+load friendlymail-docs/sim_messages/invite_addfollower_user_2.txt
+load friendlymail-docs/sim_messages/create_post.txt
+wait-for-inbound step=3
+start
+load friendlymail-docs/sim_messages/create_post_second.txt
+end-role
+
+if-role fm-user-1
+start
+load friendlymail-docs/sim_messages/fm_user_create_account.txt
+wait-for-message type=new_post_notification
+load friendlymail-docs/sim_messages/unfollow.txt
+wait-for-message type=unfollow_response
+end-role
+
+if-role non-fm-user-2
+wait-for-message type=new_post_notification
+end-role

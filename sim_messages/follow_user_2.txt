@@ -1,0 +1,5 @@
+From: [user-2]
+To: [host]
+Subject: Fm
+
+$ follow
