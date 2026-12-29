@@ -14,6 +14,8 @@ $ help
 
 ```
 
+Every recipient of the help reply, host or not, is told that deleting the host's friendlymail email can change the network, in this sentence: "This network is stored in the host's email, so deleting friendlymail messages from the host's mailbox, or moving them to Trash or Spam, can change it."
+
 Example reply (the help reply lists every supported command):
 <!-- example:text help -->
 ```
@@ -29,6 +31,8 @@ These shell commands are defined internally.  Type `$ help' to see this list.
 Type `$ adduser' to create an account and start using friendlymail.
 
 Type `$ help adduser' to find out more about the function `adduser'.
+
+This network is stored in the host's email, so deleting friendlymail messages from the host's mailbox, or moving them to Trash or Spam, can change it.
 
 $ help: mailto:phil@test.com?subject=Fm&body=%24%20help
 $ adduser: mailto:phil@test.com?subject=Fm&body=%24%20adduser
@@ -98,7 +102,7 @@ friendlymail, an open-source, email-based, alternative social network
 | `follow --approve` | `$ follow --approve <address>` | Approve the pending follow request from <address>; they become your follower and are told so. | Only the host may use this command; a friendlymail user account is required. |
 | `follow --decline` | `$ follow --decline <address>` | Decline the pending follow request from <address>. They are not notified. | Only the host may use this command; a friendlymail user account is required. |
 | `follow --remove` | `$ follow --remove <address>` | Remove <address> from your followers. They are not notified and may ask to follow again. | Only the host may use this command; a friendlymail user account is required. |
-| `follow --post` | `$ follow --post <postId>` | Follow one of the host's posts to be notified when other followers comment on it. Commenting on a post follows it automatically. | Only the host's followers may use this command. |
+| `follow --post` | `$ follow --post <postId>` | Follow one of the host's posts to be notified when others comment on it. Commenting on a post follows it automatically. | Only the host's followers may use this command. |
 | `follow --posts` | `$ follow --posts` | List the posts you follow, with a link to unfollow each. | Only the host's followers may use this command. |
 | `unfollow` | `$ unfollow` | Stop following the host user. You stop receiving their posts. | Any sender may use this command; no account is required. |
 | `unfollow --post` | `$ unfollow --post <postId>` | Stop following a post. You stay a follower of the host. | Only the host's followers may use this command. |
@@ -193,6 +197,15 @@ Feature: help command
     And the reply body contains "$ usermod --profile-pic: mailto:phil@test.com?subject=Fm&body=%24%20usermod%20--profile-pic"
     And the reply body contains "$ invite --addfollower: mailto:phil@test.com?subject=Fm&body=%24%20invite%20--addfollower"
     And the reply body ends with the footer
+
+  Scenario Outline: help warns every recipient about deleting email
+    When "<sender>" sends a message with subject "Fm" and body "$ help" to "phil@test.com"
+    Then the text/plain and text/html parts contain "deleting friendlymail messages from the host's mailbox, or moving them to Trash or Spam, can change it."
+
+    Examples:
+      | sender        |
+      | phil@test.com |
+      | kath@test.com |
 
   Scenario: help reply has an HTML part
     When "phil@test.com" sends a message with subject "Fm" and body "$ help" to "phil@test.com"

@@ -5,7 +5,8 @@ Covers the README section "Welcome Message".
 ## Requirements
 - The welcome message is sent when friendlymail is configured with a host.
 - The welcome message briefly explains what friendlymail is, and informs the user that they can use the help command for more information.
-- A welcome message should be sent once and only once to the host.
+- A welcome message should be sent once and only once to the host. friendlymail knows it was sent only from the copy in the mailbox, so deleting that copy causes it to be sent again (see [Storage](message-basics.md#storage-the-mailbox-is-the-only-storage)).
+- It warns the host that deleting friendlymail email can change the network, in this sentence: "Keep your friendlymail email: deleting it, or moving it to Trash or Spam, can change your network, for example by removing a follower or undoing a block." (see [Storage](message-basics.md#storage-the-mailbox-is-the-only-storage)).
 - Like all friendlymail messages it must have an HTML part (see [message-basics.md](message-basics.md)).
 
 Here is an example Welcome Message:
@@ -27,6 +28,7 @@ X-friendlymail: {"messageType":"welcome"}
 friendlymail 0.0.1
 Reply to this message with "$ help" for more information.
 Type "$ adduser" to create an account and start using friendlymail.
+Keep your friendlymail email: deleting it, or moving it to Trash or Spam, can change your network, for example by removing a follower or undoing a block.
 
 help: mailto:phil@test.com?subject=Fm&body=%24%20help
 
@@ -57,6 +59,10 @@ Feature: Welcome message
     And the body contains 'Reply to this message with "$ help" for more information.'
     And the body contains "help: mailto:phil@test.com?subject=Fm&body=%24%20help"
     And the body contains "friendlymail, an open-source, email-based, alternative social network"
+
+  Scenario: Welcome message warns about deleting email
+    Given a Welcome Message draft exists
+    Then the text/plain and text/html parts contain "Keep your friendlymail email: deleting it, or moving it to Trash or Spam, can change your network"
 
   Scenario: Welcome message has an HTML part
     Given a Welcome Message draft exists

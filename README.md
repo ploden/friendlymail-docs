@@ -4,7 +4,7 @@ Requirements for friendlymail, split by area. Each document contains the prose r
 
 | Document | Summary |
 |---|---|
-| [message-basics.md](message-basics.md) | Definitions (host, user, friendlymail message), message types, the visibility model (who sees posts, likes and comments), and the rule that every message has text/plain and text/html parts. |
+| [message-basics.md](message-basics.md) | Definitions (host, user, friendlymail message), message types, the visibility model (who sees posts, likes and comments), removal of signatures and quoted text, the mailbox as the only storage, and the rule that every message has text/plain and text/html parts. |
 | [welcome-message.md](welcome-message.md) | The one-time welcome message sent to the host. |
 | [commands/README.md](commands/README.md) | The `$` command format and rules shared by all commands; index of per-command documents. |
 | [commands/help.md](commands/help.md) | `$ help` and `$ help <command>`. |
@@ -15,7 +15,7 @@ Requirements for friendlymail, split by area. Each document contains the prose r
 | [create-messages.md](create-messages.md) | Creating posts and photo posts. |
 | [notification-messages.md](notification-messages.md) | New post, like, comment (to the host and to post followers) and follower notifications. |
 | [data-types.md](data-types.md) | Internal data types: MessageStore, MessageProcessor, SocialNetwork, Daemon, etc. |
-| [simulator-and-tools.md](simulator-and-tools.md) | Interactive, live and local simulators, sim scripts, purge tool. |
+| [simulator-and-tools.md](simulator-and-tools.md) | Interactive, live and local simulators, config, message and sim script formats, daemon, purge tool and utilities. |
 
 ## Conventions for scenarios
 - Standard Background: `the host is "phil@test.com" with display name "Phil L"`; the footer text is `friendlymail, an open-source, email-based, alternative social network`.

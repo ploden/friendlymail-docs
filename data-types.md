@@ -1,6 +1,6 @@
 # Data Types
 
-Covers the README section "Data Types". These are internal interfaces and types; the scenarios describe observable behavior suitable for unit tests.
+Covers the README section "Data Types". These are internal interfaces and types; the scenarios describe observable behavior suitable for unit tests. None of them is persistent storage: they are held in memory and rebuilt from the mailbox (see [Storage](message-basics.md#storage-the-mailbox-is-the-only-storage)).
 
 ## Requirements
 Many data types are defined within friendlymail.
@@ -12,13 +12,15 @@ Many data types are defined within friendlymail.
 - **MessageStore**: a data type for storing the messages received from a MessageReceiver. The MessageStore also stores messages that should be sent using a MessageSender. A MessageStore contains an allMessages property for storing all messages, and a draftMessages property for storing messages that should be sent by a MessageSender.
 - **MessageProcessor**: a data type for processing the messages contained in a MessageStore. Based on the contents of the MessageStore, the processor will create draft messages to be sent. The MessageProcessor processes every message in the MessageStore. Each received message produces at most one reply to its sender, deduplicated by message type and the id of the message replied to, so reprocessing the same store does not create duplicates. A single message can additionally fan out notifications (a new post produces one notification per recipient). If a SocialNetwork object is passed into the MessageProcessor, the MessageProcessor will update the SocialNetwork object. Otherwise, the MessageProcessor will create a new SocialNetwork object.
 - **SocialNetwork**: the data type for representing the social network for a specific host user. It includes data types such as followers, posts, comments, and likes. The SocialNetwork object is modified by the MessageProcessor based on the contents of a MessageStore. For example, if a follow message is processed, the MessageProcessor will add the sender as a follower of the host user.
-- **TestMessageProvider**: used for testing and in the simulator. It implements MessageSender and MessageReceiver, and loads messages from files. If a file contains <host_address> as the To or From field, the email address of the host user will be used.
+- **TestMessageProvider**: used for testing. It implements MessageSender and MessageReceiver, and loads messages from files. If a file contains <host_address> as the To or From field, the email address of the host user will be used.
+- **SimMessageProvider**: the sender and receiver of the [interactive simulator](simulator-and-tools.md#interactive-simulator). It uses the bracketed [placeholders](simulator-and-tools.md#placeholders), not <host_address>.
+- **LocalSimMailProvider**: the sender and receiver of the [local simulator](simulator-and-tools.md#local-simulator).
 - **Daemon**: uses the main friendlymail data types to send and receive friendlymail messages. A Daemon will:
   - use a MessageStore to store messages
   - use a MessageReceiver to populate the MessageStore with messages
   - use a MessageSender to send friendlymail messages
   - use a MessageProcessor to process the messages in the MessageStore
-  - use a SocialNetwork to save the changes made by the MessageProcessor
+  - use a SocialNetwork to hold, in memory, the changes made by the MessageProcessor
 
 ## Scenarios
 ```gherkin
@@ -83,6 +85,6 @@ Feature: Data types
     Then the MessageReceiver populated the MessageStore
     And the MessageProcessor processed the messages in the MessageStore
     And drafts were sent using the MessageSender
-    And the SocialNetwork was saved
+    And the SocialNetwork reflects the changes made by the MessageProcessor
 ```
 

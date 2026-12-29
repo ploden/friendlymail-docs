@@ -9,6 +9,7 @@
 friendlymail {{ version }}
 Reply to this message with "$ help" for more information.
 Type "$ adduser" to create an account and start using friendlymail.
+Keep your friendlymail email: deleting it, or moving it to Trash or Spam, can change your network, for example by removing a follower or undoing a block.
 
 {{> command_link label="help" cmd="help"}}
 {{> footer}}

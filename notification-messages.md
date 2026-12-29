@@ -5,7 +5,7 @@ Covers the README section "Notification Messages": New Post, New Like, New Comme
 The HTML part of each example is stored under [html/notification-messages/](html/notification-messages/) and rendered with WebKit (desktop 900px, iPhone 390pt) under [images/notification-messages/](images/notification-messages/). The post, like, comment and followed post comment notifications are shared with [create-messages.md](create-messages.md) and live in `html/create-messages/` and `images/create-messages/`. Regenerate with the steps in [tools/README.md](tools/README.md). The doc links to these files and does not embed raw HTML. Photos and avatars in the renders are placeholders.
 
 ## Requirements
-Notification messages are sent by friendlymail to the host user and to the followers of the host user. New post notifications go to the host and every follower; like, new follower and new follower request notifications go to the host only; comment notifications go to the host and to the followers of the post that was commented on (see the [visibility model](message-basics.md#visibility-model-who-sees-what)); the now following notification goes to the approved requester. Note that the followers do not necessarily have friendlymail user accounts. All notifications must have an HTML part (see [message-basics.md](message-basics.md)).
+Notification messages are sent by friendlymail to the host user and to the followers of the host user. New post notifications go to the host and every follower; like, new follower and new follower request notifications go to the host only; comment notifications go to the host (for a follower's comment) and to the followers of the post that was commented on (see the [visibility model](message-basics.md#visibility-model-who-sees-what)); the now following notification goes to the approved requester. Note that the followers do not necessarily have friendlymail user accounts. All notifications must have an HTML part (see [message-basics.md](message-basics.md)).
 
 ### New Post Notification
 The new post notification message is sent by friendlymail to the followers of the host user and to the host user (the host's copy is addressed to the host). When a user creates a new post, the user's followers are notified via the new post notification message. Example of a create post message:
@@ -46,7 +46,7 @@ friendlymail, an open-source, email-based, alternative social network
 | ![new post notification on desktop](images/create-messages/post-notification-desktop.png) | ![new post notification on iPhone](images/create-messages/post-notification-mobile.png) |
 
 ### New Like Notification
-The new like notification message is sent by friendlymail to the host user. When a follower likes a post that the host user has created, the host user is notified via the new like notification message. The subject is "<Follower name> liked your post..." (the trailing "..." is literal). Like all notifications it has an HTML part.
+The new like notification message is sent by friendlymail to the host user. When a follower likes a post that the host user has created, the host user is notified via the new like notification message. The host's own like sends no notification. The subject is "<Follower name> liked your post..." (the trailing "..." is literal). Like all notifications it has an HTML part.
 
 Example. The friendlymail host is phil@test.com. The follower with address kath@test.com has liked a post by the host user.
 <!-- example:text like-notification -->
@@ -76,7 +76,7 @@ friendlymail, an open-source, email-based, alternative social network
 | ![new like notification on desktop](images/create-messages/like-notification-desktop.png) | ![new like notification on iPhone](images/create-messages/like-notification-mobile.png) |
 
 ### New Comment Notification
-The new comment notification message is sent by friendlymail to the host user, who is the author of every post. When a follower creates a new comment on an existing post, the author of the original post is notified via the new comment notification message. Followers of the post receive their own comment notification (see "Followed Post Comment Notification" below), and the host is notified exactly once. The "Comment thread:" lists the post followed by every comment on it so far, oldest first, each as `<display name>:` and the quoted text. The subject shows at most the first 20 characters of the comment followed by "..." when truncated. In the links, Like uses the comment's refId ("262") and Comment uses the post's refId ("261"). Example:
+The new comment notification message is sent by friendlymail to the host user, who is the author of every post. When a follower creates a new comment on an existing post, the author of the original post is notified via the new comment notification message. Followers of the post receive their own comment notification (see "Followed Post Comment Notification" below), and the host is notified exactly once. The host's own comment sends no New Comment Notification. The "Comment thread:" lists the post followed by every comment on it so far, oldest first, each as `<display name>:` and the quoted text. The subject shows at most the first 20 characters of the comment followed by "..." when truncated. In the links, Like uses the comment's refId ("262") and Comment uses the post's refId ("261"). Example:
 <!-- example:text comment-notification -->
 ```
 From: Kath L (via friendlymail) <phil@test.com>
@@ -111,7 +111,7 @@ friendlymail, an open-source, email-based, alternative social network
 | ![new comment notification on desktop](images/create-messages/comment-notification-desktop.png) | ![new comment notification on iPhone](images/create-messages/comment-notification-mobile.png) |
 
 ### Followed Post Comment Notification
-The followed post comment notification is sent by friendlymail to every follower of a post when another follower comments on that post (see the [visibility model](message-basics.md#visibility-model-who-sees-what); a follower follows a post by commenting on it or with `$ follow --post`, see [followers-and-invites.md](followers-and-invites.md#following-a-post)). The recipients are the followers of the post other than the commenter, and only people who are still followers of the host. The host is not a post follower and keeps receiving the New Comment Notification above, so the host receives exactly one notification per comment, never two. It is sent From `<Commenter name> (via friendlymail) <host address>` (the person who did it) To the recipient, with their display name when known. The subject is the same as the host's: `New comment: "<first 20 characters of the comment>"`, with "..." when truncated. The body differs from the host's in naming the post author instead of "your": "Kath L --> commented on Phil L's post:". The commenter is identified by display name only, never by email address, in the header line and in the thread. The body then has the comment, the Like link (the comment's refId), the Comment link (the post's refId), an Unfollow post link (`$ unfollow --post <post refId>`), and the comment thread, as in the New Comment Notification. A like made from this notification is private to the host. The X-friendlymail messageType is `followed_post_comment_notification` and it carries `postData` for the comment.
+The followed post comment notification is sent by friendlymail to every follower of a post when another follower or the host comments on that post (see the [visibility model](message-basics.md#visibility-model-who-sees-what); a follower follows a post by commenting on it or with `$ follow --post`, see [followers-and-invites.md](followers-and-invites.md#following-a-post)). The recipients are the followers of the post other than the commenter, and only people who are still followers of the host. The host is not a post follower and keeps receiving the New Comment Notification above for followers' comments, so the host receives exactly one notification per follower comment, never two, and none for their own. It is sent From `<Commenter name> (via friendlymail) <host address>` (the person who did it) To the recipient, with their display name when known. The subject is the same as the host's: `New comment: "<first 20 characters of the comment>"`, with "..." when truncated. The body differs from the host's in naming the post author instead of "your": "Kath L --> commented on Phil L's post:" (when the host comments on their own post it reads "Phil L --> commented on their own post:"). The commenter is identified by display name only, not by email address, in the header line and in the thread. The body then has the comment, the Like link (the comment's refId), the Comment link (the post's refId), an Unfollow post link (`$ unfollow --post <post refId>`), and the comment thread, as in the New Comment Notification. A like made from this notification is private to the host. The X-friendlymail messageType is `followed_post_comment_notification` and it carries `postData` for the comment.
 
 Example. Dave K follows post 261 (he commented "nice!", refId 262); Kath L then comments "hello, universe!" (refId 263). Dave K receives:
 <!-- example:text followed-comment-notification -->
@@ -299,6 +299,10 @@ Feature: New like notification
     When "kath@test.com" likes the post
     Then no like notification is sent to "dave@test.com"
 
+  Scenario: The host's own like sends no notification
+    When "phil@test.com" likes the post
+    Then no like notification is sent
+
   Scenario: Like notification has an HTML part
     When "kath@test.com" likes the post
     Then the like notification is multipart/alternative with a text/plain part and a text/html part
@@ -361,6 +365,15 @@ Feature: Followed post comment notification
     And the body contains the footer
     And the notification has an HTML part
 
+  Scenario: The host's comment notifies the followers of the post
+    When "phil@test.com" sends a message with subject "Fm Comment 💬:261" and body "thanks!" to "phil@test.com"
+    Then friendlymail sends a notification from "Phil L (via friendlymail) <phil@test.com>" to "Dave K <dave@test.com>"
+    And the notification has X-friendlymail messageType "followed_post_comment_notification"
+    And the body contains "Phil L --> commented on their own post:"
+    And the body contains 'Phil L:\n"thanks!"'
+    And no notification is sent to "phil@test.com"
+    And no notification is sent to "kath@test.com"
+
   Scenario: The commenter is not notified of their own comment
     When "kath@test.com" comments on post "261"
     Then no notification is sent to "kath@test.com"
@@ -398,7 +411,7 @@ Feature: Followed post comment notification
     Then friendlymail sends a followed post comment notification to "dave@test.com"
     And the Comment link refId is "261"
 
-  Scenario: The commenter's email address is never shown
+  Scenario: The commenter's email address is not shown
     When "kath@test.com" comments on post "261"
     Then the notification to "dave@test.com" does not contain "kath@test.com"
 
@@ -426,7 +439,6 @@ Feature: Followed post comment notification
     Examples:
       | sender          | subject            |
       | erin@test.com   | Fm Comment 💬:261  |
-      | phil@test.com   | Fm Comment 💬:261  |
       | kath@test.com   | Fm Comment 💬:2FFF |
 
   Scenario: A blocked commenter's comment is dropped

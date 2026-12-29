@@ -22,6 +22,7 @@ friendly-mail supports the following types of command messages:
 
 Rules that apply to all commands:
 - `follow --post`, `follow --posts` and `unfollow --post` are follower commands, not host-only commands: a sender who is not a follower gets "<command>: Permission denied", and the host gets a fatal because the host already receives every comment on their own posts.
+- Signatures and quoted text are removed from the body before the command is read; see [Incoming message bodies](../message-basics.md#incoming-message-bodies).
 - Command matching is case-sensitive and the body must begin with "$" (a leading "$ " followed by the command name).
 - A host-only command (adduser, invite, invite --addfollower, invite --revoke, invite --show, usermod, follow --pending, follow --approve, follow --decline, follow --remove, block, block --show, unblock, and the address forms of follow and unfollow) sent by a non-host gets a "<command>: Permission denied" reply and is not executed. The permission check happens before any other check (an existing account, a missing attachment, and so on).
 - Every reply is sent From `friendlymail <host address>` To the sender of the command, echoes the command on its first line, and ends with the footer.
